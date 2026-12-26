@@ -48,3 +48,11 @@
   - Beta 期產品內文 UI 為 `zh-TW`＋`en`；日後轉正（移除 `Beta`）前須補齊 18 語系 UI 並執行 `PERSONA-QA.md` 5 角色黑盒驗貨。
 - **下一步（交由 GH 發布員執行，本對話依規範不執行 gh / git push）**：
   - 待 GH 發布員統一建倉發布：建立 `peterkuo/tw-traffic-settle` 公開倉 → 推送 `main` → 啟用 GitHub Pages → 驗證線上 `v001` 與 `offline.html` → 投遞 `directory-queue` 並於 `webApps` 標記 `data-region="TW"` 與 `Beta` 標籤。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T10:16:22.023Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/tw-traffic-settle（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/tw-traffic-settle/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs tw-traffic-settle --sync --queue` 投遞至 `webApps` 待合批收錄。
