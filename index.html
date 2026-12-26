@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en" data-region="TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Taiwan Traffic Accident Claim Sheet — Organize medical receipts, transit fares, caregiver costs, lost wages, and compulsory insurance limits into a printable mediation statement.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="TW Traffic Claim Sheet (Taiwan)">
+  <meta property="og:description" content="Organizes medical receipts, transit fares, caregiver costs, lost wages, and Taiwan compulsory insurance limits into a clean printable mediation statement.">
+  <title>TW Traffic Claim Sheet</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header class="app-header">
+      <div class="title-block">
+        <strong id="appTitle" data-text="appName">TW Traffic Claim Sheet</strong>
+        <span class="version-line" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+    </header>
+
+    <div class="region-strip" role="note">
+      <span class="region-badge" data-text="regionTag">Taiwan (TW)</span>
+      <span class="disclaimer-text" data-text="disclaimerShort">Local estimate only — not formal legal or tax advice.</span>
+    </div>
+
+    <div id="errorBanner" class="error-banner" role="alert" hidden>
+      <span data-text="errorBanner">Something unexpected occurred. Your data is safe locally.</span>
+      <button id="errorResetBtn" type="button" data-text="btnErrorReset">Reset &amp; Reload</button>
+    </div>
+
+    <section id="summaryCard" class="card summary-card" aria-label="Settlement summary">
+      <div class="hero-row">
+        <div class="hero-metric">
+          <span class="hero-label" data-text="netClaimLabel">Suggested Net Civil Claim</span>
+          <output id="netClaimValue" class="hero-amount" dir="ltr">NT$ 0</output>
+          <small class="hero-sub" data-text="netClaimSub">After compulsory offset &amp; prepaid amount (excl. compulsory insurance)</small>
+        </div>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-cell">
+          <span class="metric-label" data-text="totalDamageLabel">Gross Damages</span>
+          <span id="totalDamageValue" class="metric-num" dir="ltr">NT$ 0</span>
+        </div>
+        <div class="metric-cell">
+          <span id="faultShareHeading" class="metric-label" data-text="faultShareLabel">Other Party Share</span>
+          <span id="faultShareValue" class="metric-num" dir="ltr">NT$ 0</span>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-label" data-text="compulsoryLabel">Compulsory Offset</span>
+          <span id="compulsoryValue" class="metric-num" dir="ltr">NT$ 0</span>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-label" data-text="prepaidLabel">Already Paid</span>
+          <span id="prepaidValue" class="metric-num" dir="ltr">NT$ 0</span>
+        </div>
+      </div>
+
+      <div class="summary-actions">
+        <button id="printBtn" type="button" class="btn-primary">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 6 2 18 2 18 9"></polyline>
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+            <rect x="6" y="14" width="12" height="8"></rect>
+          </svg>
+          <span data-text="btnPrint">Print / PDF</span>
+        </button>
+        <button id="copySummaryBtn" type="button" class="btn-secondary">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+          <span data-text="btnCopy">Copy Summary</span>
+        </button>
+        <button id="shareBtn" type="button" class="btn-secondary">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="18" cy="5" r="3"></circle>
+            <circle cx="6" cy="12" r="3"></circle>
+            <circle cx="18" cy="19" r="3"></circle>
+            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+          </svg>
+          <span data-text="btnShare">Share</span>
+        </button>
+      </div>
+    </section>
+
+    <nav id="viewTabs" class="view-tabs" aria-label="Workspace view">
+      <button id="tabLedgerBtn" type="button" class="tab-btn active" aria-pressed="true" data-text="tabLedger">Receipts &amp; Terms</button>
+      <button id="tabStatementBtn" type="button" class="tab-btn" aria-pressed="false" data-text="tabStatement">Mediation Sheet</button>
+    </nav>
+
+    <div id="editorPanel" class="workspace-grid">
+      <div class="left-column">
+        <section id="addCard" class="card">
+          <div class="card-head">
+            <h2 id="formHeading" data-text="addHeading">Add Receipt / Claim Item</h2>
+          </div>
+
+          <div id="catPills" class="pill-group" role="group" aria-label="Category">
+            <button type="button" class="cat-pill active" data-cat="medical" aria-pressed="true" data-text="catMedical">Medical</button>
+            <button type="button" class="cat-pill" data-cat="transit" aria-pressed="false" data-text="catTransit">Transit</button>
+            <button type="button" class="cat-pill" data-cat="caregiver" aria-pressed="false" data-text="catCaregiver">Caregiver</button>
+            <button type="button" class="cat-pill" data-cat="wages" aria-pressed="false" data-text="catWages">Lost Wages</button>
+            <button type="button" class="cat-pill" data-cat="property" aria-pressed="false" data-text="catProperty">Property</button>
+          </div>
+
+          <div id="subtypeRow" class="field-row">
+            <label for="medicalSubtype" data-text="subtypeLabel">Medical type</label>
+            <select id="medicalSubtype">
+              <option value="general" data-text="subGeneral">Clinic / ER / Supplies</option>
+              <option value="ward" data-text="subWard">Ward difference (max $1,500/d)</option>
+              <option value="meal" data-text="subMeal">Hospital meals (max $180/d)</option>
+              <option value="emergency" data-text="subEmergency">Ambulance / First aid</option>
+              <option value="certificate" data-text="subCertificate">Medical certificate / Admin</option>
+            </select>
+          </div>
+
+          <div class="field-grid-2">
+            <div class="field-row grow-2">
+              <label for="itemDesc" data-text="descLabel">Item description</label>
+              <input id="itemDesc" type="text" maxlength="80" autocomplete="off">
+            </div>
+            <div class="field-row">
+              <label for="itemDate" data-text="dateLabel">Date</label>
+              <input id="itemDate" type="date">
+            </div>
+          </div>
+
+          <div class="rate-toggle-row">
+            <label class="checkbox-label" for="useDaysRateCheck">
+              <input id="useDaysRateCheck" type="checkbox">
+              <span data-text="useDaysRate">Days × Rate</span>
+            </label>
+          </div>
+
+          <div id="daysRateRow" class="field-grid-2" hidden>
+            <div class="field-row">
+              <label for="itemDays" data-text="daysLabel">Days</label>
+              <input id="itemDays" type="number" min="0" step="0.5" inputmode="decimal" placeholder="0">
+            </div>
+            <div class="field-row">
+              <label for="itemRate" data-text="rateLabel">Daily rate (NT$)</label>
+              <input id="itemRate" type="number" min="0" step="1" inputmode="numeric" placeholder="0">
+            </div>
+          </div>
+
+          <div class="amount-submit-row">
+            <div class="field-row grow-1">
+              <label for="itemAmount" data-text="amountLabel">Amount (NT$)</label>
+              <input id="itemAmount" type="number" min="0" step="1" inputmode="numeric" placeholder="0">
+            </div>
+            <div class="form-btns">
+              <button id="cancelEditBtn" type="button" class="btn-secondary" data-text="btnCancelEdit" hidden>Cancel</button>
+              <button id="addItemBtn" type="button" class="btn-primary" data-text="btnAdd">Add to Sheet</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="ledgerCard" class="card">
+          <div class="card-head ledger-head">
+            <div id="filterPills" class="pill-group compact" role="group" aria-label="Filter items">
+              <button type="button" class="filter-pill active" data-filter="all" aria-pressed="true" data-text="filterAll">All</button>
+              <button type="button" class="filter-pill" data-filter="medical" aria-pressed="false" data-text="catMedical">Medical</button>
+              <button type="button" class="filter-pill" data-filter="transit" aria-pressed="false" data-text="catTransit">Transit</button>
+              <button type="button" class="filter-pill" data-filter="caregiver" aria-pressed="false" data-text="catCaregiver">Caregiver</button>
+              <button type="button" class="filter-pill" data-filter="wages" aria-pressed="false" data-text="catWages">Lost Wages</button>
+              <button type="button" class="filter-pill" data-filter="property" aria-pressed="false" data-text="catProperty">Property</button>
+            </div>
+            <div class="ledger-meta">
+              <span id="ledgerCount" dir="ltr">0</span>
+              <strong id="ledgerSubtotal" dir="ltr">NT$ 0</strong>
+            </div>
+          </div>
+
+          <div id="emptyState" class="empty-state">
+            <p class="empty-title" data-text="emptyTitle">No receipts logged yet</p>
+            <p class="empty-desc" data-text="emptyDesc">Add your medical receipts, transit fares, caregiver costs, lost wages, or property repairs above, or load a sample Taiwan case to preview.</p>
+            <button id="loadSampleBtn" type="button" class="btn-secondary" data-text="btnLoadSample">Load Taiwan Sample Case</button>
+          </div>
+
+          <ul id="itemsList" class="items-list" aria-live="polite"></ul>
+
+          <div class="ledger-footer">
+            <button id="sampleActionBtn" type="button" class="btn-ghost" data-text="btnLoadSample">Load Taiwan Sample Case</button>
+            <button id="clearAllBtn" type="button" class="btn-danger-ghost" data-text="btnClearAll" hidden>Clear All</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="right-column">
+        <section id="termsCard" class="card">
+          <div class="card-head">
+            <h2 data-text="termsHeading">Liability, Consolation &amp; Compulsory Caps</h2>
+          </div>
+
+          <div class="term-block">
+            <div class="label-split">
+              <label for="faultPctInput" data-text="faultLabel">Other party fault ratio</label>
+              <span id="faultSplitDisplay" class="ratio-badge" dir="ltr">70% / 30%</span>
+            </div>
+            <div class="fault-controls">
+              <input id="faultPctRange" type="range" min="0" max="100" step="5" value="70" aria-label="Other party fault percentage">
+              <div class="pct-input-wrap">
+                <input id="faultPctInput" type="number" min="0" max="100" step="1" inputmode="numeric" value="70">
+                <span aria-hidden="true">%</span>
+              </div>
+            </div>
+            <div class="preset-row" role="group" aria-label="Fault ratio presets">
+              <button type="button" class="preset-btn" data-pct="100">100%</button>
+              <button type="button" class="preset-btn" data-pct="70">70%</button>
+              <button type="button" class="preset-btn" data-pct="50">50%</button>
+              <button type="button" class="preset-btn" data-pct="30">30%</button>
+            </div>
+            <small class="field-hint" data-text="faultHint">Applied to civil damages. Compulsory medical insurance is no-fault up to NT$200,000.</small>
+          </div>
+
+          <div class="term-block">
+            <label for="consolationInput" data-text="consolationLabel">Pain &amp; suffering (Consolation)</label>
+            <input id="consolationInput" type="number" min="0" step="1000" inputmode="numeric" value="0" placeholder="0">
+            <small class="field-hint" data-text="consolationHint">Non-pecuniary civil claim based on injury severity &amp; recovery time.</small>
+          </div>
+
+          <div class="term-block">
+            <label for="compulsoryModeSelect" data-text="compulsoryModeLabel">Compulsory insurance offset</label>
+            <select id="compulsoryModeSelect">
+              <option value="auto" data-text="modeAutoCap">Auto-estimate eligible cap from receipts</option>
+              <option value="manual" data-text="modeManual">Enter received / approved compulsory amount</option>
+            </select>
+            <div id="manualCompulsoryRow" class="sub-field" hidden>
+              <label for="manualCompulsoryInput" data-text="manualCompulsoryLabel">Compulsory amount received (NT$)</label>
+              <input id="manualCompulsoryInput" type="number" min="0" step="1" inputmode="numeric" value="0" placeholder="0">
+            </div>
+          </div>
+
+          <div class="term-block">
+            <label for="prepaidInput" data-text="prepaidInputLabel">Prepaid by other party (NT$)</label>
+            <input id="prepaidInput" type="number" min="0" step="1" inputmode="numeric" value="0" placeholder="0">
+          </div>
+
+          <div class="cap-box">
+            <h3 data-text="capTrackerHeading">Compulsory Medical Limit Check (NT$200,000)</h3>
+            <div class="cap-row">
+              <span data-text="capTotalLabel">Total Eligible Medical</span>
+              <strong id="capTotalText" dir="ltr">NT$ 0 / 200,000</strong>
+            </div>
+            <div class="cap-bar" aria-hidden="true"><div id="capTotalFill" class="cap-fill"></div></div>
+
+            <div class="cap-subgrid">
+              <div>
+                <span data-text="capTransitLabel">Transit Cap (NT$20,000)</span>
+                <strong id="capTransitText" dir="ltr">NT$ 0 / 20,000</strong>
+              </div>
+              <div>
+                <span data-text="capCaregiverLabel">Caregiver Cap (30d × $1,200)</span>
+                <strong id="capCaregiverText" dir="ltr">NT$ 0 / 36,000</strong>
+              </div>
+            </div>
+            <p id="capStatusNote" class="cap-note"></p>
+          </div>
+
+          <details id="caseMetaDetails" class="meta-details">
+            <summary data-text="caseMetaSummary">Case &amp; Party Info (Optional, for printable sheet)</summary>
+            <div class="meta-fields">
+              <div class="field-row">
+                <label for="accidentDate" data-text="accidentDateLabel">Accident date</label>
+                <input id="accidentDate" type="date">
+              </div>
+              <div class="field-grid-2">
+                <div class="field-row">
+                  <label for="claimantName" data-text="claimantLabel">Claimant</label>
+                  <input id="claimantName" type="text" maxlength="40" autocomplete="off">
+                </div>
+                <div class="field-row">
+                  <label for="respondentName" data-text="respondentLabel">Other party</label>
+                  <input id="respondentName" type="text" maxlength="40" autocomplete="off">
+                </div>
+              </div>
+              <div class="field-row">
+                <label for="caseRef" data-text="caseRefLabel">Case / Plate ref</label>
+                <input id="caseRef" type="text" maxlength="60" autocomplete="off">
+              </div>
+              <div class="field-row">
+                <label for="caseNote" data-text="caseNoteLabel">Mediation notes</label>
+                <textarea id="caseNote" rows="2" maxlength="300"></textarea>
+              </div>
+            </div>
+          </details>
+        </section>
+      </div>
+    </div>
+
+    <section id="statementPanel" class="card statement-sheet" hidden>
+      <div class="stmt-header">
+        <div>
+          <h2 data-text="stmtTitle">Traffic Accident Mediation Claim Statement</h2>
+          <p class="stmt-subtitle" data-text="stmtSubtitle">Region: Taiwan (TW) · Local Calculation Summary</p>
+        </div>
+        <div class="stmt-stamp" dir="ltr">TW · NT$</div>
+      </div>
+
+      <dl id="stmtMetaGrid" class="stmt-meta-grid"></dl>
+
+      <div class="stmt-table-wrap">
+        <table class="stmt-table">
+          <thead>
+            <tr>
+              <th data-text="stmtColCat">Category</th>
+              <th data-text="stmtColDate">Date</th>
+              <th data-text="stmtColDesc">Description &amp; Details</th>
+              <th class="num-col" data-text="stmtColAmount">Amount (NT$)</th>
+            </tr>
+          </thead>
+          <tbody id="stmtTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="stmt-summary-box">
+        <h3 data-text="stmtSummaryHeading">Settlement Calculation Summary</h3>
+        <dl id="stmtSummaryList" class="stmt-summary-list"></dl>
+        <p class="stmt-net-note" data-text="stmtNetNote"></p>
+      </div>
+
+      <div id="stmtNoteBlock" class="stmt-note-block" hidden></div>
+
+      <div class="stmt-checklist">
+        <h3 data-text="stmtChecklistHeading">Supporting Documents Checklist</h3>
+        <p data-text="stmtChecklistItems"></p>
+      </div>
+
+      <div class="stmt-signatures">
+        <div><span data-text="stmtSignClaimant">Claimant Signature</span><span class="sign-line"></span></div>
+        <div><span data-text="stmtSignRespondent">Other Party Signature</span><span class="sign-line"></span></div>
+        <div><span data-text="stmtSignDate">Mediation Date</span><span class="sign-line"></span></div>
+      </div>
+
+      <p class="stmt-disclaimer" data-text="disclaimerFull"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <div class="help-lang-row">
+      <label for="language" data-text="language">Language</label>
+      <select id="language" aria-label="Language"></select>
+    </div>
+
+    <h3 data-text="guideHeading">How to use</h3>
+    <p data-rich="guideReceipts"></p>
+    <p data-rich="guideCompulsory"></p>
+    <p data-rich="guidePrint"></p>
+
+    <h3 data-text="legalHeading">Regulatory basis &amp; disclaimer</h3>
+    <p class="legal-box" data-rich="legalBody"></p>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="tw-traffic-settle.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=tw-traffic-settle&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">Explore more apps by TaiOne ↗</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastMessage"></span>
+    <button id="toastUndoBtn" type="button" hidden data-text="btnUndo">Undo</button>
+  </div>
+</body>
+</html>
