@@ -1,0 +1,2990 @@
+<!doctype html>
+<html lang="en" data-region="TW">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Taiwan Traffic Accident Claim Sheet — Organize medical receipts, transit fares, caregiver costs, lost wages, and compulsory insurance limits into a printable mediation statement.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="TW Traffic Claim Sheet (Taiwan)">
+  <meta property="og:description" content="Organizes medical receipts, transit fares, caregiver costs, lost wages, and Taiwan compulsory insurance limits into a clean printable mediation statement.">
+  <title>TW Traffic Claim Sheet</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --soft: #ece9de;
+  --ink: #2c382f;
+  --muted: #566259;
+  --accent: #345747;
+  --accent-ink: #ffffff;
+  --line: #dedbd0;
+  --warn: #845214;
+  --warn-bg: #faf2e2;
+  --danger: #9a342a;
+  --radius: 12px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  font: 100%/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(28px, 4.5svh, 56px); }
+}
+
+@media (max-height: 500px) {
+  :root { --top-gap: 24px; }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+}
+
+main {
+  width: min(100%, 66rem);
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.title-block {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-width: 0;
+}
+
+#appTitle {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.version-line {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 0.84rem;
+  color: var(--muted);
+  user-select: text;
+}
+
+.beta-tag {
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.byline {
+  color: var(--muted);
+}
+
+.region-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+.region-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--soft);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 0.78rem;
+}
+
+.error-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--warn-bg);
+  border: 1px solid #e2cfa8;
+  color: var(--warn);
+}
+
+button, select, input, textarea, #offline {
+  font: inherit;
+  color: inherit;
+  border-radius: var(--radius);
+}
+
+button, select, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border: 0;
+  background: var(--soft);
+  padding: 8px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+button:active { filter: brightness(0.92); }
+button:disabled { opacity: 0.55; cursor: not-allowed; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+input[type="text"],
+input[type="number"],
+input[type="date"],
+select,
+textarea {
+  width: 100%;
+  min-height: var(--tap-min);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: 8px 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+textarea {
+  min-height: 64px;
+  resize: vertical;
+}
+
+#help {
+  width: var(--tap-min);
+  height: var(--tap-min);
+  padding: 0;
+  font-weight: 700;
+  flex: none;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px 16px;
+  min-width: 0;
+}
+
+.card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.card-head h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* Summary card */
+.summary-card {
+  display: grid;
+  gap: 12px;
+}
+
+.hero-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.hero-metric {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.hero-label {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.hero-amount {
+  font-size: clamp(1.75rem, 5vw, 2.35rem);
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.hero-sub {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+@media (min-width: 680px) {
+  .metrics-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.metric-cell {
+  display: grid;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.metric-label {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.metric-num {
+  font-size: 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.summary-actions button {
+  flex: 1 1 auto;
+  font-weight: 600;
+  font-size: 0.94rem;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.btn-secondary {
+  background: var(--soft);
+  color: var(--ink);
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+
+.btn-danger-ghost {
+  background: transparent;
+  border: 1px solid #e3c8c5;
+  color: var(--danger);
+}
+
+/* Workspace tabs */
+.view-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background: var(--soft);
+  padding: 4px;
+  border-radius: 14px;
+}
+
+.tab-btn {
+  min-height: 44px;
+  border-radius: 10px;
+  background: transparent;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.tab-btn.active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 3px #00000014;
+}
+
+/* Editor workspace grid */
+.workspace-grid {
+  display: grid;
+  gap: 12px;
+  align-items: start;
+}
+
+@media (min-width: 860px) {
+  .workspace-grid {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.95fr);
+  }
+}
+
+.left-column, .right-column {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* Category & filter pills */
+.pill-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.cat-pill, .filter-pill {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px 12px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  background: var(--bg);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.cat-pill.active, .filter-pill.active {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+
+.pill-group.compact {
+  margin-bottom: 0;
+}
+
+.field-row {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 10px;
+  min-width: 0;
+}
+
+.field-row label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.field-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+@media (min-width: 480px) {
+  .field-grid-2 {
+    grid-template-columns: 1.5fr 1fr;
+  }
+}
+
+.rate-toggle-row {
+  margin-bottom: 8px;
+}
+
+.checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.checkbox-label input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  accent-color: var(--accent);
+}
+
+.amount-submit-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.grow-1 { flex: 1 1 140px; margin-bottom: 0; }
+.grow-2 { min-width: 0; }
+
+.form-btns {
+  display: flex;
+  gap: 8px;
+  flex: 1 1 auto;
+}
+
+.form-btns button {
+  flex: 1 1 auto;
+  font-weight: 600;
+}
+
+/* Ledger list */
+.ledger-head {
+  gap: 10px;
+}
+
+.ledger-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 0.9rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  margin-inline-start: auto;
+}
+
+.ledger-meta strong {
+  color: var(--ink);
+  font-size: 1rem;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 20px 10px;
+  border-top: 1px dashed var(--line);
+}
+
+.empty-title {
+  margin: 0 0 6px;
+  font-weight: 700;
+}
+
+.empty-desc {
+  margin: 0 0 14px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.items-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+
+.item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.item-main {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.item-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.item-cat {
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--soft);
+  color: var(--ink);
+}
+
+.item-date {
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.item-tag {
+  font-size: 0.74rem;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.item-desc {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.item-sub {
+  font-size: 0.82rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.item-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.item-amount {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.item-action-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 8px;
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+
+.item-action-btn.delete:hover {
+  color: var(--danger);
+  border-color: #e3c8c5;
+}
+
+.ledger-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 12px;
+  margin-top: 4px;
+  border-top: 1px solid var(--line);
+}
+
+/* Terms & Caps */
+.term-block {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.term-block label {
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.label-split {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ratio-badge {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.fault-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.fault-controls input[type="range"] {
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  accent-color: var(--accent);
+}
+
+.pct-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 92px;
+  flex: none;
+}
+
+.preset-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.preset-btn {
+  min-height: 44px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+
+.preset-btn.active {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+
+.field-hint {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.sub-field {
+  margin-top: 6px;
+  display: grid;
+  gap: 4px;
+}
+
+.cap-box {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.cap-box h3 {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.cap-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cap-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.cap-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  transition: width 0.18s ease;
+}
+
+.cap-fill.over {
+  background: var(--warn);
+}
+
+.cap-subgrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.cap-subgrid div {
+  display: grid;
+  gap: 2px;
+}
+
+.cap-subgrid strong {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.cap-note {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.cap-note.warn {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.meta-details {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+
+.meta-details summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.meta-fields {
+  display: grid;
+  gap: 4px;
+  padding-top: 8px;
+}
+
+/* Printable Mediation Statement */
+.statement-sheet {
+  display: grid;
+  gap: 14px;
+}
+
+.stmt-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--ink);
+}
+
+.stmt-header h2 {
+  margin: 0 0 2px;
+  font-size: 1.2rem;
+}
+
+.stmt-subtitle {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+.stmt-stamp {
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 4px 8px;
+  border: 1px solid var(--ink);
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+.stmt-meta-grid {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px 12px;
+  padding: 10px 12px;
+  background: var(--bg);
+  border-radius: 10px;
+}
+
+.stmt-meta-grid div {
+  display: grid;
+  gap: 2px;
+}
+
+.stmt-meta-grid dt {
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.stmt-meta-grid dd {
+  margin: 0;
+  font-weight: 600;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.stmt-table-wrap {
+  overflow-x: auto;
+}
+
+.stmt-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.stmt-table th, .stmt-table td {
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+  vertical-align: top;
+}
+
+.stmt-table th {
+  font-size: 0.82rem;
+  color: var(--muted);
+  border-bottom: 1.5px solid var(--ink);
+}
+
+.stmt-table .num-col {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.stmt-summary-box {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+.stmt-summary-box h3, .stmt-checklist h3 {
+  margin: 0 0 8px;
+  font-size: 0.94rem;
+}
+
+.stmt-summary-list {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.stmt-sum-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.9rem;
+}
+
+.stmt-sum-row dt {
+  color: var(--ink);
+}
+
+.stmt-sum-row dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.stmt-sum-row.total {
+  padding-top: 8px;
+  margin-top: 4px;
+  border-top: 1.5px solid var(--ink);
+  font-size: 1.04rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.stmt-net-note {
+  margin: 8px 0 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.stmt-note-block {
+  padding: 10px 12px;
+  border-left: 3px solid var(--accent);
+  background: var(--bg);
+  font-size: 0.88rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.stmt-checklist p {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.stmt-signatures {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  padding-top: 14px;
+}
+
+@media (max-width: 560px) {
+  .stmt-signatures {
+    grid-template-columns: 1fr;
+  }
+}
+
+.stmt-signatures > div {
+  display: grid;
+  gap: 24px;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+.sign-line {
+  display: block;
+  border-bottom: 1px solid var(--ink);
+}
+
+.stmt-disclaimer {
+  margin: 4px 0 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* Help dialog & shared template elements */
+dialog {
+  color: inherit;
+  width: min(92vw, 31rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 0;
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+
+dialog::backdrop {
+  background: #262d294d;
+}
+
+dialog form {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+dialog h2 { margin: 0; }
+dialog h3 { margin: 1.1rem 0 0.35rem; font-size: 1rem; }
+dialog p { margin: 0.25rem 0 0.65rem; font-size: 0.94rem; }
+
+.help-lang-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg);
+  margin-bottom: 12px;
+}
+
+.help-lang-row label {
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+#language {
+  width: auto;
+  min-width: max(7.4rem, 128px);
+  max-width: 100%;
+  white-space: nowrap;
+}
+
+.legal-box {
+  background: var(--warn-bg);
+  border: 1px solid #e2cfa8;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 0.88rem;
+  color: var(--ink);
+}
+
+#offline {
+  display: flex;
+  margin-top: 1rem;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  font-size: 0.92rem;
+}
+
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+
+.footer-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+footer a, summary {
+  color: var(--accent);
+}
+
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+#update[hidden] { display: none; }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--soft); overflow-wrap: anywhere; }
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.94rem; }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.94rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--muted); }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--soft); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation; }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; }
+#versions [hidden] { display: none; }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+#pastVersions a:active { opacity: 0.72; }
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.92rem;
+  max-width: min(92vw, 26rem);
+  box-shadow: 0 6px 20px #0003;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+
+#toast:popover-open, #toast.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+#toastUndoBtn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 0.84rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Print / PDF output: only clean A4 mediation statement */
+@media print {
+  @page { margin: 14mm; size: A4 portrait; }
+  body {
+    padding: 0;
+    background: #ffffff;
+    color: #000000;
+    display: block;
+  }
+  main { width: 100%; }
+  .app-header,
+  .region-strip,
+  .error-banner,
+  .summary-card,
+  .view-tabs,
+  #editorPanel,
+  dialog,
+  #toast {
+    display: none !important;
+  }
+  #statementPanel {
+    display: grid !important;
+    border: 0;
+    padding: 0;
+    background: #ffffff;
+  }
+  .stmt-summary-box,
+  .stmt-meta-grid,
+  .stmt-note-block {
+    background: #f7f7f5 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="app-header">
+      <div class="title-block">
+        <strong id="appTitle" data-text="appName">TW Traffic Claim Sheet</strong>
+        <span class="version-line" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+    </header>
+
+    <div class="region-strip" role="note">
+      <span class="region-badge" data-text="regionTag">Taiwan (TW)</span>
+      <span class="disclaimer-text" data-text="disclaimerShort">Local estimate only — not formal legal or tax advice.</span>
+    </div>
+
+    <div id="errorBanner" class="error-banner" role="alert" hidden>
+      <span data-text="errorBanner">Something unexpected occurred. Your data is safe locally.</span>
+      <button id="errorResetBtn" type="button" data-text="btnErrorReset">Reset &amp; Reload</button>
+    </div>
+
+    <section id="summaryCard" class="card summary-card" aria-label="Settlement summary">
+      <div class="hero-row">
+        <div class="hero-metric">
+          <span class="hero-label" data-text="netClaimLabel">Suggested Net Civil Claim</span>
+          <output id="netClaimValue" class="hero-amount" dir="ltr">NT$ 0</output>
+          <small class="hero-sub" data-text="netClaimSub">After compulsory offset &amp; prepaid amount (excl. compulsory insurance)</small>
+        </div>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-cell">
+          <span class="metric-label" data-text="totalDamageLabel">Gross Damages</span>
+          <span id="totalDamageValue" class="metric-num" dir="ltr">NT$ 0</span>
+        </div>
+        <div class="metric-cell">
+          <span id="faultShareHeading" class="metric-label" data-text="faultShareLabel">Other Party Share</span>
+          <span id="faultShareValue" class="metric-num" dir="ltr">NT$ 0</span>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-label" data-text="compulsoryLabel">Compulsory Offset</span>
+          <span id="compulsoryValue" class="metric-num" dir="ltr">NT$ 0</span>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-label" data-text="prepaidLabel">Already Paid</span>
+          <span id="prepaidValue" class="metric-num" dir="ltr">NT$ 0</span>
+        </div>
+      </div>
+
+      <div class="summary-actions">
+        <button id="printBtn" type="button" class="btn-primary">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 6 2 18 2 18 9"></polyline>
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+            <rect x="6" y="14" width="12" height="8"></rect>
+          </svg>
+          <span data-text="btnPrint">Print / PDF</span>
+        </button>
+        <button id="copySummaryBtn" type="button" class="btn-secondary">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+          <span data-text="btnCopy">Copy Summary</span>
+        </button>
+        <button id="shareBtn" type="button" class="btn-secondary">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="18" cy="5" r="3"></circle>
+            <circle cx="6" cy="12" r="3"></circle>
+            <circle cx="18" cy="19" r="3"></circle>
+            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+          </svg>
+          <span data-text="btnShare">Share</span>
+        </button>
+      </div>
+    </section>
+
+    <nav id="viewTabs" class="view-tabs" aria-label="Workspace view">
+      <button id="tabLedgerBtn" type="button" class="tab-btn active" aria-pressed="true" data-text="tabLedger">Receipts &amp; Terms</button>
+      <button id="tabStatementBtn" type="button" class="tab-btn" aria-pressed="false" data-text="tabStatement">Mediation Sheet</button>
+    </nav>
+
+    <div id="editorPanel" class="workspace-grid">
+      <div class="left-column">
+        <section id="addCard" class="card">
+          <div class="card-head">
+            <h2 id="formHeading" data-text="addHeading">Add Receipt / Claim Item</h2>
+          </div>
+
+          <div id="catPills" class="pill-group" role="group" aria-label="Category">
+            <button type="button" class="cat-pill active" data-cat="medical" aria-pressed="true" data-text="catMedical">Medical</button>
+            <button type="button" class="cat-pill" data-cat="transit" aria-pressed="false" data-text="catTransit">Transit</button>
+            <button type="button" class="cat-pill" data-cat="caregiver" aria-pressed="false" data-text="catCaregiver">Caregiver</button>
+            <button type="button" class="cat-pill" data-cat="wages" aria-pressed="false" data-text="catWages">Lost Wages</button>
+            <button type="button" class="cat-pill" data-cat="property" aria-pressed="false" data-text="catProperty">Property</button>
+          </div>
+
+          <div id="subtypeRow" class="field-row">
+            <label for="medicalSubtype" data-text="subtypeLabel">Medical type</label>
+            <select id="medicalSubtype">
+              <option value="general" data-text="subGeneral">Clinic / ER / Supplies</option>
+              <option value="ward" data-text="subWard">Ward difference (max $1,500/d)</option>
+              <option value="meal" data-text="subMeal">Hospital meals (max $180/d)</option>
+              <option value="emergency" data-text="subEmergency">Ambulance / First aid</option>
+              <option value="certificate" data-text="subCertificate">Medical certificate / Admin</option>
+            </select>
+          </div>
+
+          <div class="field-grid-2">
+            <div class="field-row grow-2">
+              <label for="itemDesc" data-text="descLabel">Item description</label>
+              <input id="itemDesc" type="text" maxlength="80" autocomplete="off">
+            </div>
+            <div class="field-row">
+              <label for="itemDate" data-text="dateLabel">Date</label>
+              <input id="itemDate" type="date">
+            </div>
+          </div>
+
+          <div class="rate-toggle-row">
+            <label class="checkbox-label" for="useDaysRateCheck">
+              <input id="useDaysRateCheck" type="checkbox">
+              <span data-text="useDaysRate">Days × Rate</span>
+            </label>
+          </div>
+
+          <div id="daysRateRow" class="field-grid-2" hidden>
+            <div class="field-row">
+              <label for="itemDays" data-text="daysLabel">Days</label>
+              <input id="itemDays" type="number" min="0" step="0.5" inputmode="decimal" placeholder="0">
+            </div>
+            <div class="field-row">
+              <label for="itemRate" data-text="rateLabel">Daily rate (NT$)</label>
+              <input id="itemRate" type="number" min="0" step="1" inputmode="numeric" placeholder="0">
+            </div>
+          </div>
+
+          <div class="amount-submit-row">
+            <div class="field-row grow-1">
+              <label for="itemAmount" data-text="amountLabel">Amount (NT$)</label>
+              <input id="itemAmount" type="number" min="0" step="1" inputmode="numeric" placeholder="0">
+            </div>
+            <div class="form-btns">
+              <button id="cancelEditBtn" type="button" class="btn-secondary" data-text="btnCancelEdit" hidden>Cancel</button>
+              <button id="addItemBtn" type="button" class="btn-primary" data-text="btnAdd">Add to Sheet</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="ledgerCard" class="card">
+          <div class="card-head ledger-head">
+            <div id="filterPills" class="pill-group compact" role="group" aria-label="Filter items">
+              <button type="button" class="filter-pill active" data-filter="all" aria-pressed="true" data-text="filterAll">All</button>
+              <button type="button" class="filter-pill" data-filter="medical" aria-pressed="false" data-text="catMedical">Medical</button>
+              <button type="button" class="filter-pill" data-filter="transit" aria-pressed="false" data-text="catTransit">Transit</button>
+              <button type="button" class="filter-pill" data-filter="caregiver" aria-pressed="false" data-text="catCaregiver">Caregiver</button>
+              <button type="button" class="filter-pill" data-filter="wages" aria-pressed="false" data-text="catWages">Lost Wages</button>
+              <button type="button" class="filter-pill" data-filter="property" aria-pressed="false" data-text="catProperty">Property</button>
+            </div>
+            <div class="ledger-meta">
+              <span id="ledgerCount" dir="ltr">0</span>
+              <strong id="ledgerSubtotal" dir="ltr">NT$ 0</strong>
+            </div>
+          </div>
+
+          <div id="emptyState" class="empty-state">
+            <p class="empty-title" data-text="emptyTitle">No receipts logged yet</p>
+            <p class="empty-desc" data-text="emptyDesc">Add your medical receipts, transit fares, caregiver costs, lost wages, or property repairs above, or load a sample Taiwan case to preview.</p>
+            <button id="loadSampleBtn" type="button" class="btn-secondary" data-text="btnLoadSample">Load Taiwan Sample Case</button>
+          </div>
+
+          <ul id="itemsList" class="items-list" aria-live="polite"></ul>
+
+          <div class="ledger-footer">
+            <button id="sampleActionBtn" type="button" class="btn-ghost" data-text="btnLoadSample">Load Taiwan Sample Case</button>
+            <button id="clearAllBtn" type="button" class="btn-danger-ghost" data-text="btnClearAll" hidden>Clear All</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="right-column">
+        <section id="termsCard" class="card">
+          <div class="card-head">
+            <h2 data-text="termsHeading">Liability, Consolation &amp; Compulsory Caps</h2>
+          </div>
+
+          <div class="term-block">
+            <div class="label-split">
+              <label for="faultPctInput" data-text="faultLabel">Other party fault ratio</label>
+              <span id="faultSplitDisplay" class="ratio-badge" dir="ltr">70% / 30%</span>
+            </div>
+            <div class="fault-controls">
+              <input id="faultPctRange" type="range" min="0" max="100" step="5" value="70" aria-label="Other party fault percentage">
+              <div class="pct-input-wrap">
+                <input id="faultPctInput" type="number" min="0" max="100" step="1" inputmode="numeric" value="70">
+                <span aria-hidden="true">%</span>
+              </div>
+            </div>
+            <div class="preset-row" role="group" aria-label="Fault ratio presets">
+              <button type="button" class="preset-btn" data-pct="100">100%</button>
+              <button type="button" class="preset-btn" data-pct="70">70%</button>
+              <button type="button" class="preset-btn" data-pct="50">50%</button>
+              <button type="button" class="preset-btn" data-pct="30">30%</button>
+            </div>
+            <small class="field-hint" data-text="faultHint">Applied to civil damages. Compulsory medical insurance is no-fault up to NT$200,000.</small>
+          </div>
+
+          <div class="term-block">
+            <label for="consolationInput" data-text="consolationLabel">Pain &amp; suffering (Consolation)</label>
+            <input id="consolationInput" type="number" min="0" step="1000" inputmode="numeric" value="0" placeholder="0">
+            <small class="field-hint" data-text="consolationHint">Non-pecuniary civil claim based on injury severity &amp; recovery time.</small>
+          </div>
+
+          <div class="term-block">
+            <label for="compulsoryModeSelect" data-text="compulsoryModeLabel">Compulsory insurance offset</label>
+            <select id="compulsoryModeSelect">
+              <option value="auto" data-text="modeAutoCap">Auto-estimate eligible cap from receipts</option>
+              <option value="manual" data-text="modeManual">Enter received / approved compulsory amount</option>
+            </select>
+            <div id="manualCompulsoryRow" class="sub-field" hidden>
+              <label for="manualCompulsoryInput" data-text="manualCompulsoryLabel">Compulsory amount received (NT$)</label>
+              <input id="manualCompulsoryInput" type="number" min="0" step="1" inputmode="numeric" value="0" placeholder="0">
+            </div>
+          </div>
+
+          <div class="term-block">
+            <label for="prepaidInput" data-text="prepaidInputLabel">Prepaid by other party (NT$)</label>
+            <input id="prepaidInput" type="number" min="0" step="1" inputmode="numeric" value="0" placeholder="0">
+          </div>
+
+          <div class="cap-box">
+            <h3 data-text="capTrackerHeading">Compulsory Medical Limit Check (NT$200,000)</h3>
+            <div class="cap-row">
+              <span data-text="capTotalLabel">Total Eligible Medical</span>
+              <strong id="capTotalText" dir="ltr">NT$ 0 / 200,000</strong>
+            </div>
+            <div class="cap-bar" aria-hidden="true"><div id="capTotalFill" class="cap-fill"></div></div>
+
+            <div class="cap-subgrid">
+              <div>
+                <span data-text="capTransitLabel">Transit Cap (NT$20,000)</span>
+                <strong id="capTransitText" dir="ltr">NT$ 0 / 20,000</strong>
+              </div>
+              <div>
+                <span data-text="capCaregiverLabel">Caregiver Cap (30d × $1,200)</span>
+                <strong id="capCaregiverText" dir="ltr">NT$ 0 / 36,000</strong>
+              </div>
+            </div>
+            <p id="capStatusNote" class="cap-note"></p>
+          </div>
+
+          <details id="caseMetaDetails" class="meta-details">
+            <summary data-text="caseMetaSummary">Case &amp; Party Info (Optional, for printable sheet)</summary>
+            <div class="meta-fields">
+              <div class="field-row">
+                <label for="accidentDate" data-text="accidentDateLabel">Accident date</label>
+                <input id="accidentDate" type="date">
+              </div>
+              <div class="field-grid-2">
+                <div class="field-row">
+                  <label for="claimantName" data-text="claimantLabel">Claimant</label>
+                  <input id="claimantName" type="text" maxlength="40" autocomplete="off">
+                </div>
+                <div class="field-row">
+                  <label for="respondentName" data-text="respondentLabel">Other party</label>
+                  <input id="respondentName" type="text" maxlength="40" autocomplete="off">
+                </div>
+              </div>
+              <div class="field-row">
+                <label for="caseRef" data-text="caseRefLabel">Case / Plate ref</label>
+                <input id="caseRef" type="text" maxlength="60" autocomplete="off">
+              </div>
+              <div class="field-row">
+                <label for="caseNote" data-text="caseNoteLabel">Mediation notes</label>
+                <textarea id="caseNote" rows="2" maxlength="300"></textarea>
+              </div>
+            </div>
+          </details>
+        </section>
+      </div>
+    </div>
+
+    <section id="statementPanel" class="card statement-sheet" hidden>
+      <div class="stmt-header">
+        <div>
+          <h2 data-text="stmtTitle">Traffic Accident Mediation Claim Statement</h2>
+          <p class="stmt-subtitle" data-text="stmtSubtitle">Region: Taiwan (TW) · Local Calculation Summary</p>
+        </div>
+        <div class="stmt-stamp" dir="ltr">TW · NT$</div>
+      </div>
+
+      <dl id="stmtMetaGrid" class="stmt-meta-grid"></dl>
+
+      <div class="stmt-table-wrap">
+        <table class="stmt-table">
+          <thead>
+            <tr>
+              <th data-text="stmtColCat">Category</th>
+              <th data-text="stmtColDate">Date</th>
+              <th data-text="stmtColDesc">Description &amp; Details</th>
+              <th class="num-col" data-text="stmtColAmount">Amount (NT$)</th>
+            </tr>
+          </thead>
+          <tbody id="stmtTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="stmt-summary-box">
+        <h3 data-text="stmtSummaryHeading">Settlement Calculation Summary</h3>
+        <dl id="stmtSummaryList" class="stmt-summary-list"></dl>
+        <p class="stmt-net-note" data-text="stmtNetNote"></p>
+      </div>
+
+      <div id="stmtNoteBlock" class="stmt-note-block" hidden></div>
+
+      <div class="stmt-checklist">
+        <h3 data-text="stmtChecklistHeading">Supporting Documents Checklist</h3>
+        <p data-text="stmtChecklistItems"></p>
+      </div>
+
+      <div class="stmt-signatures">
+        <div><span data-text="stmtSignClaimant">Claimant Signature</span><span class="sign-line"></span></div>
+        <div><span data-text="stmtSignRespondent">Other Party Signature</span><span class="sign-line"></span></div>
+        <div><span data-text="stmtSignDate">Mediation Date</span><span class="sign-line"></span></div>
+      </div>
+
+      <p class="stmt-disclaimer" data-text="disclaimerFull"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <div class="help-lang-row">
+      <label for="language" data-text="language">Language</label>
+      <select id="language" aria-label="Language"></select>
+    </div>
+
+    <h3 data-text="guideHeading">How to use</h3>
+    <p data-rich="guideReceipts"></p>
+    <p data-rich="guideCompulsory"></p>
+    <p data-rich="guidePrint"></p>
+
+    <h3 data-text="legalHeading">Regulatory basis &amp; disclaimer</h3>
+    <p class="legal-box" data-rich="legalBody"></p>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=tw-traffic-settle&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">Explore more apps by TaiOne ↗</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastMessage"></span>
+    <button id="toastUndoBtn" type="button" hidden data-text="btnUndo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "appName": "TW Traffic Claim Sheet",
+    "pageTitle": "TW Traffic Claim Sheet",
+    "regionTag": "Taiwan (TW)",
+    "disclaimerShort": "Local estimate only — not formal legal or tax advice.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "moreApps": "Explore more apps by TaiOne ↗",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+
+    "guideHeading": "How to use",
+    "guideReceipts": "Log receipts by **Medical**, **Transit**, **Caregiver**, **Lost Wages**, and **Property**. All data stays locally in your browser with zero upload.",
+    "guideCompulsory": "The calculator tracks **Taiwan Compulsory Auto Insurance limits** (NT$200,000 total medical cap, NT$20,000 transit cap, NT$1,200/day × 30 days caregiver cap) and applies the other party’s fault share to civil claims.",
+    "guidePrint": "Switch to **Mediation Sheet** or tap **Print / Save PDF** to generate a clean A4 claim sheet for township mediation or insurance negotiation.",
+    "legalHeading": "Regulatory basis & disclaimer",
+    "legalBody": "Compulsory insurance caps follow Taiwan’s Compulsory Automobile Liability Insurance Act (Art. 32 offset) and Benefit Standards (effective Mar 2012): injury medical limit NT$200,000 per person per accident, hospital room difference NT$1,500/day, meals NT$180/day, transit NT$20,000, and inpatient caregiver NT$1,200/day up to 30 days (NT$36,000). **For local estimation reference only; not formal legal or tax advice.**",
+    "disclaimerFull": "For local estimation reference only (Taiwan Compulsory Auto Insurance Benefit Standards); not formal legal or tax advice.",
+
+    "netClaimLabel": "Suggested Net Civil Claim",
+    "netClaimSub": "After compulsory offset & prepaid amount (excl. compulsory insurance)",
+    "totalDamageLabel": "Gross Damages",
+    "faultShareLabel": "Other Party Share",
+    "compulsoryLabel": "Compulsory Offset",
+    "prepaidLabel": "Already Paid",
+    "btnPrint": "Print / PDF",
+    "btnCopy": "Copy Summary",
+    "btnShare": "Share",
+    "tabLedger": "Receipts & Terms",
+    "tabStatement": "Mediation Sheet",
+
+    "addHeading": "Add Receipt / Claim Item",
+    "editHeading": "Edit Claim Item",
+    "catMedical": "Medical",
+    "catTransit": "Transit",
+    "catCaregiver": "Caregiver",
+    "catWages": "Lost Wages",
+    "catProperty": "Property",
+    "catConsolation": "Pain & Suffering",
+    "subtypeLabel": "Medical type",
+    "subGeneral": "Clinic / ER / Supplies",
+    "subWard": "Ward difference (max $1,500/d)",
+    "subMeal": "Hospital meals (max $180/d)",
+    "subEmergency": "Ambulance / First aid",
+    "subCertificate": "Medical certificate / Admin",
+    "descLabel": "Item description",
+    "descPlaceholder": "e.g. ER visit & X-ray, taxi to clinic",
+    "dateLabel": "Date",
+    "amountLabel": "Amount (NT$)",
+    "daysLabel": "Days",
+    "rateLabel": "Daily rate (NT$)",
+    "useDaysRate": "Days × Rate",
+    "btnAdd": "Add to Sheet",
+    "btnSaveEdit": "Save Changes",
+    "btnCancelEdit": "Cancel",
+
+    "filterAll": "All",
+    "itemsCount": "{n} item(s)",
+    "subtotalLabel": "Subtotal",
+    "emptyTitle": "No receipts logged yet",
+    "emptyDesc": "Add your medical receipts, transit fares, caregiver costs, lost wages, or property repairs above, or load a sample Taiwan case to preview.",
+    "btnLoadSample": "Load Taiwan Sample Case",
+    "btnClearAll": "Clear All",
+
+    "termsHeading": "Liability, Consolation & Compulsory Caps",
+    "faultLabel": "Other party fault ratio",
+    "faultHint": "Applied to civil damages. Compulsory medical insurance is no-fault up to NT$200,000.",
+    "otherFaultPrefix": "Other party {pct}%",
+    "selfFaultPrefix": "Self {pct}%",
+    "consolationLabel": "Pain & suffering (Consolation)",
+    "consolationHint": "Non-pecuniary civil claim based on injury severity & recovery time.",
+    "compulsoryModeLabel": "Compulsory insurance offset",
+    "modeAutoCap": "Auto-estimate eligible cap from receipts",
+    "modeManual": "Enter received / approved compulsory amount",
+    "manualCompulsoryLabel": "Compulsory amount received (NT$)",
+    "prepaidInputLabel": "Prepaid by other party (NT$)",
+
+    "capTrackerHeading": "Compulsory Medical Limit Check (NT$200,000)",
+    "capTotalLabel": "Total Eligible Medical",
+    "capTransitLabel": "Transit Cap (NT$20,000)",
+    "capCaregiverLabel": "Caregiver Cap (30d × $1,200)",
+    "capOverNote": "Excess over compulsory cap ({amt}) flows into civil liability claim.",
+    "capWithinNote": "Within compulsory insurance statutory limits.",
+
+    "caseMetaSummary": "Case & Party Info (Optional, for printable sheet)",
+    "accidentDateLabel": "Accident date",
+    "claimantLabel": "Claimant",
+    "claimantPlaceholder": "Name or label (optional)",
+    "respondentLabel": "Other party",
+    "respondentPlaceholder": "Name or label (optional)",
+    "caseRefLabel": "Case / Plate ref",
+    "caseRefPlaceholder": "e.g. Police ref or plate no.",
+    "caseNoteLabel": "Mediation notes",
+    "caseNotePlaceholder": "e.g. Parts depreciation note or payment schedule",
+
+    "stmtTitle": "Traffic Accident Mediation Claim Statement",
+    "stmtSubtitle": "Region: Taiwan (TW) · Local Calculation Summary",
+    "stmtMetaAccident": "Accident Date",
+    "stmtMetaClaimant": "Claimant",
+    "stmtMetaRespondent": "Other Party",
+    "stmtMetaRef": "Case / Plate Ref",
+    "stmtMetaGenerated": "Prepared On",
+    "stmtColCat": "Category",
+    "stmtColDate": "Date",
+    "stmtColDesc": "Description & Details",
+    "stmtColAmount": "Amount (NT$)",
+    "stmtEmptyRow": "No itemized receipts recorded yet.",
+    "stmtConsolationRow": "Non-pecuniary damages (Pain & suffering / Consolation)",
+    "stmtSummaryHeading": "Settlement Calculation Summary",
+    "stmtSumTotal": "A. Gross Claimed Damages (Receipts + Consolation)",
+    "stmtSumFault": "B. Other Party Fault Share ({pct}%)",
+    "stmtSumCompulsory": "C. Compulsory Insurance Offset (Art. 32)",
+    "stmtSumPrepaid": "D. Amount Already Paid by Other Party",
+    "stmtSumNet": "E. Suggested Net Balance Claimed (B − C − D)",
+    "stmtNetNote": "Note: Net balance excludes compulsory insurance payout. If compulsory benefits are settled separately via insurer, claimant receives compulsory payout + net balance E.",
+    "stmtChecklistHeading": "Supporting Documents Checklist",
+    "stmtChecklistItems": "Original/certified medical receipts; diagnosis certificate (noting needed rest/caregiver days); transit receipts/log; employment & wage/tax proof; repair invoice (parts vs. labor); police preliminary analysis report.",
+    "stmtSignClaimant": "Claimant Signature",
+    "stmtSignRespondent": "Other Party Signature",
+    "stmtSignDate": "Mediation Date",
+
+    "toastAdded": "Item added",
+    "toastUpdated": "Item updated",
+    "toastDeleted": "Item removed",
+    "toastCleared": "All items cleared",
+    "toastUndone": "Restored",
+    "toastCopied": "Claim summary copied",
+    "toastShared": "Claim summary shared",
+    "toastSampleLoaded": "Sample Taiwan case loaded",
+    "toastValidation": "Please enter a description and valid amount",
+    "toastStorageReset": "Corrupted local data was reset safely",
+    "btnUndo": "Undo",
+
+    "errorBanner": "Something unexpected occurred. Your data is safe locally.",
+    "btnErrorReset": "Reset & Reload",
+    "btnEdit": "Edit",
+    "btnDelete": "Delete",
+    "daysRateSummary": "{days}d × NT${rate}",
+    "compulsoryEligibleTag": "Compulsory eligible",
+    "overCapTag": "Over cap"
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "appName": "車禍和解理賠明細整理包",
+    "pageTitle": "車禍和解理賠明細整理包",
+    "regionTag": "適用台灣（TW）",
+    "disclaimerShort": "僅供本機試算參考，非正式法律／稅務意見。",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "feedback": "回報問題／建議／敲碗",
+    "moreApps": "查看 TaiOne 的其他應用程式 ↗",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。",
+
+    "guideHeading": "使用方式",
+    "guideReceipts": "依**醫療**、**交通**、**看護**、**薪資**與**財損**分類記帳，所有單據與條件僅保存於本機瀏覽器，絕不上傳。",
+    "guideCompulsory": "系統依台灣**《強制汽車責任保險給付標準》**檢核傷害醫療 20 萬元總上限（含接送交通 2 萬元、看護每日 1,200 元以 30 日為限），並依對造肇責比例試算民事求償淨額。",
+    "guidePrint": "切至**「調解表預覽」**或點擊**「列印／存 PDF」**，即可產出乾淨的 A4 調解明細表供調解會或保險理賠對帳。",
+    "legalHeading": "法規依據與免責聲明",
+    "legalBody": "強制險試算常數依現行《強制汽車責任保險法》第 32 條（給付扣抵）及《強制汽車責任保險給付標準》（101 年 3 月 1 日修正施行）：傷害醫療每人每事故最高新台幣 20 萬元、病房費差額每日最高 1,500 元、膳食費每日最高 180 元、接送交通費最高 2 萬元、住院看護費每日最高 1,200 元且以 30 日（36,000 元）為限。**僅供本機試算參考，非正式法律／稅務意見。**",
+    "disclaimerFull": "僅供本機試算參考（依據台灣強制汽車責任保險給付標準現行限額），非正式法律／稅務意見。",
+
+    "netClaimLabel": "調解建議請求淨額",
+    "netClaimSub": "已依肇責分擔並扣除強制險與墊付（不含強制險另領）",
+    "totalDamageLabel": "損害項目總計",
+    "faultShareLabel": "對造肇責應負",
+    "compulsoryLabel": "強制險扣抵",
+    "prepaidLabel": "對造已墊付",
+    "btnPrint": "列印／存 PDF",
+    "btnCopy": "複製明細",
+    "btnShare": "分享",
+    "tabLedger": "單據與條件",
+    "tabStatement": "調解表預覽",
+
+    "addHeading": "新增理賠單據／項目",
+    "editHeading": "編輯理賠項目",
+    "catMedical": "醫療",
+    "catTransit": "交通",
+    "catCaregiver": "看護",
+    "catWages": "薪資",
+    "catProperty": "財損",
+    "catConsolation": "慰撫金",
+    "subtypeLabel": "醫療細項",
+    "subGeneral": "門診／急診／醫材",
+    "subWard": "病房費差額（上限 $1,500/日）",
+    "subMeal": "住院膳食（上限 $180/日）",
+    "subEmergency": "救護車／急救費用",
+    "subCertificate": "診斷書／行政規費",
+    "descLabel": "項目說明",
+    "descPlaceholder": "例：急診掛號與 X 光、往返複診計程車",
+    "dateLabel": "日期",
+    "amountLabel": "金額（新台幣）",
+    "daysLabel": "天數",
+    "rateLabel": "日額（元）",
+    "useDaysRate": "按天數 × 日額換算",
+    "btnAdd": "加入明細",
+    "btnSaveEdit": "儲存變更",
+    "btnCancelEdit": "取消",
+
+    "filterAll": "全部",
+    "itemsCount": "共 {n} 筆",
+    "subtotalLabel": "小計",
+    "emptyTitle": "尚未登錄任何理賠單據",
+    "emptyDesc": "請於上方輸入醫療收據、往返車資、看護、薪資損失或車損費用，或先載入一組台灣車禍範例試算。",
+    "btnLoadSample": "載入台灣車禍範例",
+    "btnClearAll": "清空全部",
+
+    "termsHeading": "肇責比例、慰撫金與強制險上限",
+    "faultLabel": "對造肇事責任比例",
+    "faultHint": "民事求償依肇責比例分擔；強制險傷害醫療 20 萬元內採無過失給付。",
+    "otherFaultPrefix": "對造 {pct}%",
+    "selfFaultPrefix": "我方 {pct}%",
+    "consolationLabel": "精神慰撫金（非財產上損害）",
+    "consolationHint": "實務依傷勢程度、休養期間與雙方資力酌定。",
+    "compulsoryModeLabel": "強制險扣抵方式",
+    "modeAutoCap": "依已登錄單據自動試算強制險額度",
+    "modeManual": "手動輸入已領／核定強制險金額",
+    "manualCompulsoryLabel": "已領／扣抵強制險金額（元）",
+    "prepaidInputLabel": "對造已先行墊付金額（元）",
+
+    "capTrackerHeading": "強制險傷害醫療限額檢核（總上限 20 萬）",
+    "capTotalLabel": "強制險可申請合計",
+    "capTransitLabel": "接送交通（上限 2 萬）",
+    "capCaregiverLabel": "看護費（上限 30 日×1,200）",
+    "capOverNote": "超出強制險限額部分（{amt}）將併入民事損害依肇責比例請求。",
+    "capWithinNote": "目前醫療、交通與看護申報皆在強制險法定限額內。",
+
+    "caseMetaSummary": "調解表抬頭資訊（選填，僅存於本機）",
+    "accidentDateLabel": "事故日期",
+    "claimantLabel": "請求人／傷者",
+    "claimantPlaceholder": "姓名或代稱（選填）",
+    "respondentLabel": "對造／駕駛人",
+    "respondentPlaceholder": "姓名或代稱（選填）",
+    "caseRefLabel": "案號／車號備註",
+    "caseRefPlaceholder": "例：初判表案號或車牌",
+    "caseNoteLabel": "調解備註",
+    "caseNotePlaceholder": "例：修車零件折舊說明、匯款期限等",
+
+    "stmtTitle": "交通事故和解／調解理賠請求明細表",
+    "stmtSubtitle": "適用地區：台灣（TW）｜本機整理試算表",
+    "stmtMetaAccident": "事故日期",
+    "stmtMetaClaimant": "請求人（傷者）",
+    "stmtMetaRespondent": "對造（被請求人）",
+    "stmtMetaRef": "案號／車號",
+    "stmtMetaGenerated": "製表日期",
+    "stmtColCat": "類別",
+    "stmtColDate": "單據日期",
+    "stmtColDesc": "項目說明與計算備註",
+    "stmtColAmount": "金額（元）",
+    "stmtEmptyRow": "目前尚未登錄單據明細。",
+    "stmtConsolationRow": "非財產上損害賠償（精神慰撫金）",
+    "stmtSummaryHeading": "理賠計算與調解總結",
+    "stmtSumTotal": "A. 損害賠償請求總計（各項單據＋慰撫金）",
+    "stmtSumFault": "B. 依對造肇事責任比例（{pct}%）應分擔金額",
+    "stmtSumCompulsory": "C. 扣除強制險理賠／預估給付（強制險法第 32 條）",
+    "stmtSumPrepaid": "D. 扣除對造已先行墊付金額",
+    "stmtSumNet": "E. 調解建議請求對造給付淨額（B − C − D）",
+    "stmtNetNote": "註：本淨額為「不含強制險」之對造／任意險給付餘額；若強制險尚未請領，由請求人另檢具單據向產險公司申請。",
+    "stmtChecklistHeading": "調解／理賠建議隨附證明文件",
+    "stmtChecklistItems": "醫療收據正本或副本（蓋院所章）；診斷證明書（載明需休養天數及是否需專人看護）；往返交通費收據或車資紀錄；在職／薪資／扣繳憑單或勞保投保證明；車損估價單或發票（工資與零件分列）；道路交通事故初步分析研判表。",
+    "stmtSignClaimant": "請求人簽章",
+    "stmtSignRespondent": "對造簽章",
+    "stmtSignDate": "調解日期",
+
+    "toastAdded": "已加入理賠明細",
+    "toastUpdated": "已更新項目",
+    "toastDeleted": "已刪除項目",
+    "toastCleared": "已清空所有項目",
+    "toastUndone": "已復原",
+    "toastCopied": "已複製調解明細文字",
+    "toastShared": "已分享明細摘要",
+    "toastSampleLoaded": "已載入台灣車禍範例明細",
+    "toastValidation": "請填寫項目說明並輸入正確金額",
+    "toastStorageReset": "偵測到異常本機資料，已安全重設",
+    "btnUndo": "復原",
+
+    "errorBanner": "發生未預期的顯示錯誤，您的本機資料仍安全保留。",
+    "btnErrorReset": "重設並重新載入",
+    "btnEdit": "編輯",
+    "btnDelete": "刪除",
+    "daysRateSummary": "{days} 日 × NT${rate}",
+    "compulsoryEligibleTag": "強制險範圍",
+    "overCapTag": "超額民事"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'en';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'en';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const STORAGE_LANG_KEY = 'tw-traffic-settle.language';
+const STORAGE_STATE_KEY = 'tw-traffic-settle.state.v1';
+
+const COMPULSORY_TOTAL_CAP = 200000;
+const COMPULSORY_TRANSIT_CAP = 20000;
+const COMPULSORY_CAREGIVER_DAILY_CAP = 1200;
+const COMPULSORY_CAREGIVER_CAP = 36000;
+const COMPULSORY_WARD_DAILY_CAP = 1500;
+const COMPULSORY_MEAL_DAILY_CAP = 180;
+
+const CATEGORIES = ['medical', 'transit', 'caregiver', 'wages', 'property'];
+const CAT_KEYS = {
+  medical: 'catMedical',
+  transit: 'catTransit',
+  caregiver: 'catCaregiver',
+  wages: 'catWages',
+  property: 'catProperty'
+};
+const SUBTYPE_KEYS = {
+  general: 'subGeneral',
+  ward: 'subWard',
+  meal: 'subMeal',
+  emergency: 'subEmergency',
+  certificate: 'subCertificate'
+};
+
+const languageSelect = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastMessage = el('toastMessage');
+const toastUndoBtn = el('toastUndoBtn');
+
+let toastTimer = 0;
+let undoHandler = null;
+let currentLang = 'en';
+let selectedCat = 'medical';
+let filterCat = 'all';
+let editingId = null;
+let activeView = 'ledger';
+
+function showToast(message, options = {}) {
+  if (!toast || !toastMessage) return;
+  const durationMs = options.durationMs ?? (options.onUndo ? 4500 : 1800);
+  clearTimeout(toastTimer);
+  toastMessage.textContent = String(message ?? '');
+  if (typeof options.onUndo === 'function') {
+    undoHandler = options.onUndo;
+    toastUndoBtn.hidden = false;
+  } else {
+    undoHandler = null;
+    toastUndoBtn.hidden = true;
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(hideToast, durationMs);
+}
+
+function hideToast() {
+  clearTimeout(toastTimer);
+  undoHandler = null;
+  if (toastUndoBtn) toastUndoBtn.hidden = true;
+  if (!toast) return;
+  toast.classList.remove('show');
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+}
+
+if (toastUndoBtn) {
+  toastUndoBtn.onclick = () => {
+    const fn = undoHandler;
+    hideToast();
+    if (typeof fn === 'function') fn();
+  };
+}
+
+function defaultState() {
+  return {
+    schemaVersion: 1,
+    entries: [],
+    faultPct: 70,
+    consolation: 0,
+    compulsoryMode: 'auto',
+    manualCompulsory: 0,
+    prepaid: 0,
+    meta: {
+      accidentDate: '',
+      claimant: '',
+      respondent: '',
+      caseRef: '',
+      note: ''
+    }
+  };
+}
+
+function clampInt(val, min, max, fallback = 0) {
+  const n = Math.round(Number(val));
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
+}
+
+function clampNonNeg(val, fallback = 0) {
+  const n = Math.round(Number(val));
+  if (!Number.isFinite(n) || n < 0) return fallback;
+  return n;
+}
+
+function sanitizeEntry(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const cat = CATEGORIES.includes(raw.cat) ? raw.cat : 'medical';
+  const subtype = cat === 'medical' && Object.hasOwn(SUBTYPE_KEYS, raw.subtype) ? raw.subtype : 'general';
+  const desc = typeof raw.desc === 'string' ? raw.desc.trim().slice(0, 80) : '';
+  const date = typeof raw.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.date) ? raw.date : '';
+  const amount = clampNonNeg(raw.amount, 0);
+  const days = Number.isFinite(Number(raw.days)) && Number(raw.days) > 0 ? Math.min(3650, Number(raw.days)) : 0;
+  const rate = clampNonNeg(raw.rate, 0);
+  if (!desc || amount <= 0) return null;
+  return {
+    id: typeof raw.id === 'string' && raw.id ? raw.id : makeId(),
+    cat,
+    subtype,
+    desc,
+    date,
+    amount,
+    days,
+    rate
+  };
+}
+
+function makeId() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return 'item-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+}
+
+function loadState() {
+  const fallback = defaultState();
+  try {
+    const raw = localStorage.getItem('archive:tw-traffic-settle:v001:' + STORAGE_STATE_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return fallback;
+    const entries = Array.isArray(parsed.entries)
+      ? parsed.entries.map(sanitizeEntry).filter(Boolean)
+      : [];
+    const meta = parsed.meta && typeof parsed.meta === 'object' ? parsed.meta : {};
+    return {
+      schemaVersion: 1,
+      entries,
+      faultPct: clampInt(parsed.faultPct, 0, 100, 70),
+      consolation: clampNonNeg(parsed.consolation, 0),
+      compulsoryMode: parsed.compulsoryMode === 'manual' ? 'manual' : 'auto',
+      manualCompulsory: clampNonNeg(parsed.manualCompulsory, 0),
+      prepaid: clampNonNeg(parsed.prepaid, 0),
+      meta: {
+        accidentDate: typeof meta.accidentDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(meta.accidentDate) ? meta.accidentDate : '',
+        claimant: typeof meta.claimant === 'string' ? meta.claimant.slice(0, 40) : '',
+        respondent: typeof meta.respondent === 'string' ? meta.respondent.slice(0, 40) : '',
+        caseRef: typeof meta.caseRef === 'string' ? meta.caseRef.slice(0, 60) : '',
+        note: typeof meta.note === 'string' ? meta.note.slice(0, 300) : ''
+      }
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+let state = loadState();
+
+function saveState() {
+  try {
+    localStorage.setItem('archive:tw-traffic-settle:v001:' + STORAGE_STATE_KEY, JSON.stringify(state));
+  } catch {
+    // Ignore storage quota or private-mode failures without breaking UI.
+  }
+}
+
+function isIdleForUpdate() {
+  return !editingId && state.entries.length === 0 && state.consolation === 0 && state.prepaid === 0;
+}
+
+// Global error fallback (design.md robustness baseline)
+function handleFatalError() {
+  const banner = el('errorBanner');
+  if (banner) banner.hidden = false;
+}
+window.addEventListener('error', handleFatalError);
+window.addEventListener('unhandledrejection', handleFatalError);
+
+const errorResetBtn = el('errorResetBtn');
+if (errorResetBtn) {
+  errorResetBtn.onclick = () => {
+    try { localStorage.removeItem('archive:tw-traffic-settle:v001:' + STORAGE_STATE_KEY); } catch {}
+    state = defaultState();
+    saveState();
+    resetForm();
+    renderAll();
+    const banner = el('errorBanner');
+    if (banner) banner.hidden = true;
+    showToast(fmtText('toastStorageReset'));
+  };
+}
+
+// Language setup
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem('archive:tw-traffic-settle:v001:' + STORAGE_LANG_KEY)); } catch {}
+el('version').textContent = RELEASE;
+languageSelect.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) {
+  languageSelect.add(new Option(text.name, code));
+}
+
+function renderRichText(node, text) {
+  node.replaceChildren();
+  const parts = String(text ?? '').split(/(\*\*[^*]+\*\*)/g);
+  for (const part of parts) {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      const strong = document.createElement('strong');
+      strong.textContent = part.slice(2, -2);
+      node.append(strong);
+    } else if (part) {
+      node.append(document.createTextNode(part));
+    }
+  }
+}
+
+function fmtNT(amount) {
+  const n = Math.round(Number(amount) || 0);
+  return 'NT$ ' + n.toLocaleString('en-US');
+}
+
+function fmtText(key, vars = {}) {
+  let str = messages[currentLang]?.[key] ?? messages.en[key] ?? key;
+  for (const [k, v] of Object.entries(vars)) {
+    str = str.replaceAll('{' + k + '}', String(v));
+  }
+  return str;
+}
+
+function translate() {
+  const code = choice || detectLanguage(navigator.languages, navigator.language);
+  currentLang = Object.hasOwn(messages, code) ? code : 'en';
+  const t = messages[currentLang];
+  document.documentElement.lang = currentLang;
+  document.documentElement.dir = 'ltr';
+  document.title = t.pageTitle;
+
+  languageSelect.options[0].textContent = t.auto;
+  languageSelect.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) {
+    const node = el(id);
+    if (node) node.setAttribute('aria-label', t[id]);
+  }
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (Object.hasOwn(t, key)) node.textContent = t[key];
+  }
+  for (const node of document.querySelectorAll('[data-rich]')) {
+    const key = node.dataset.rich;
+    if (Object.hasOwn(t, key)) renderRichText(node, t[key]);
+  }
+
+  el('itemDesc').placeholder = t.descPlaceholder;
+  el('claimantName').placeholder = t.claimantPlaceholder;
+  el('respondentName').placeholder = t.respondentPlaceholder;
+  el('caseRef').placeholder = t.caseRefPlaceholder;
+  el('caseNote').placeholder = t.caseNotePlaceholder;
+
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'tw-traffic-settle', v: ver, lang: currentLang });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+
+  const activeVer = el('activeVersion');
+  if (activeVer && typeof RELEASE === 'string') {
+    activeVer.textContent = RELEASE + ' · Beta';
+  }
+
+  renderAll();
+}
+
+languageSelect.onchange = () => {
+  choice = matchLanguage(languageSelect.value);
+  try {
+    if (choice) localStorage.setItem('archive:tw-traffic-settle:v001:' + STORAGE_LANG_KEY, choice);
+    else localStorage.removeItem('archive:tw-traffic-settle:v001:' + STORAGE_LANG_KEY);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    try {
+      const url = new URL(location.href);
+      url.searchParams.delete('lang');
+      history.replaceState(null, '', url);
+    } catch {}
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+el('help').onclick = () => dialog.showModal();
+
+document.addEventListener('keydown', event => {
+  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.key === '?') {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!dialog.open) {
+      event.preventDefault();
+      dialog.showModal();
+    }
+  }
+});
+
+// Calculation engine
+function computeSettlement() {
+  const sums = { medical: 0, transit: 0, caregiver: 0, wages: 0, property: 0 };
+  let eligibleMedical = 0;
+  let rawEligibleCaregiver = 0;
+
+  for (const entry of state.entries) {
+    sums[entry.cat] += entry.amount;
+    if (entry.cat === 'medical') {
+      if (entry.subtype === 'ward' && entry.days > 0) {
+        eligibleMedical += Math.min(entry.amount, Math.round(entry.days * COMPULSORY_WARD_DAILY_CAP));
+      } else if (entry.subtype === 'meal' && entry.days > 0) {
+        eligibleMedical += Math.min(entry.amount, Math.round(entry.days * COMPULSORY_MEAL_DAILY_CAP));
+      } else {
+        eligibleMedical += entry.amount;
+      }
+    } else if (entry.cat === 'caregiver') {
+      if (entry.days > 0) {
+        rawEligibleCaregiver += Math.min(entry.amount, Math.round(entry.days * COMPULSORY_CAREGIVER_DAILY_CAP));
+      } else {
+        rawEligibleCaregiver += entry.amount;
+      }
+    }
+  }
+
+  const eligibleTransit = Math.min(sums.transit, COMPULSORY_TRANSIT_CAP);
+  const eligibleCaregiver = Math.min(rawEligibleCaregiver, COMPULSORY_CAREGIVER_CAP);
+  const estimatedCompulsory = Math.min(
+    COMPULSORY_TOTAL_CAP,
+    eligibleMedical + eligibleTransit + eligibleCaregiver
+  );
+
+  const receiptsTotal = sums.medical + sums.transit + sums.caregiver + sums.wages + sums.property;
+  const consolation = clampNonNeg(state.consolation, 0);
+  const grossDamages = receiptsTotal + consolation;
+  const faultPct = clampInt(state.faultPct, 0, 100, 70);
+  const otherPartyShare = Math.round(grossDamages * (faultPct / 100));
+  const compulsoryOffset = state.compulsoryMode === 'manual'
+    ? clampNonNeg(state.manualCompulsory, 0)
+    : estimatedCompulsory;
+  const prepaid = clampNonNeg(state.prepaid, 0);
+  const netCivilClaim = Math.max(0, otherPartyShare - compulsoryOffset - prepaid);
+
+  const compulsoryPoolRaw = sums.medical + sums.transit + sums.caregiver;
+  const overCompulsory = Math.max(0, compulsoryPoolRaw - estimatedCompulsory);
+
+  return {
+    sums,
+    receiptsTotal,
+    consolation,
+    grossDamages,
+    faultPct,
+    selfPct: 100 - faultPct,
+    otherPartyShare,
+    eligibleMedical,
+    eligibleTransit,
+    eligibleCaregiver,
+    estimatedCompulsory,
+    compulsoryOffset,
+    prepaid,
+    netCivilClaim,
+    overCompulsory
+  };
+}
+
+// Rendering
+function renderAll() {
+  const calc = computeSettlement();
+  renderSummary(calc);
+  renderFormState();
+  renderLedger(calc);
+  renderTerms(calc);
+  renderStatement(calc);
+}
+
+function renderSummary(calc) {
+  el('netClaimValue').textContent = fmtNT(calc.netCivilClaim);
+  el('totalDamageValue').textContent = fmtNT(calc.grossDamages);
+  el('faultShareHeading').textContent =
+    fmtText('faultShareLabel') + ' (' + calc.faultPct + '%)';
+  el('faultShareValue').textContent = fmtNT(calc.otherPartyShare);
+  el('compulsoryValue').textContent = fmtNT(calc.compulsoryOffset);
+  el('prepaidValue').textContent = fmtNT(calc.prepaid);
+}
+
+function renderFormState() {
+  el('formHeading').textContent = editingId ? fmtText('editHeading') : fmtText('addHeading');
+  el('addItemBtn').textContent = editingId ? fmtText('btnSaveEdit') : fmtText('btnAdd');
+  el('cancelEditBtn').hidden = !editingId;
+
+  for (const btn of el('catPills').querySelectorAll('.cat-pill')) {
+    const active = btn.dataset.cat === selectedCat;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  }
+
+  el('subtypeRow').hidden = selectedCat !== 'medical';
+  const showDaysRate = el('useDaysRateCheck').checked;
+  el('daysRateRow').hidden = !showDaysRate;
+}
+
+function renderLedger() {
+  for (const btn of el('filterPills').querySelectorAll('.filter-pill')) {
+    const active = btn.dataset.filter === filterCat;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  }
+
+  const filtered = filterCat === 'all'
+    ? state.entries
+    : state.entries.filter(item => item.cat === filterCat);
+
+  const sub = filtered.reduce((acc, item) => acc + item.amount, 0);
+  el('ledgerCount').textContent = fmtText('itemsCount', { n: filtered.length });
+  el('ledgerSubtotal').textContent = fmtNT(sub);
+
+  const hasAny = state.entries.length > 0;
+  el('emptyState').hidden = hasAny;
+  el('clearAllBtn').hidden = !hasAny;
+
+  const list = el('itemsList');
+  list.replaceChildren();
+
+  for (const item of filtered) {
+    const li = document.createElement('li');
+    li.className = 'item-row';
+
+    const main = document.createElement('div');
+    main.className = 'item-main';
+
+    const top = document.createElement('div');
+    top.className = 'item-top';
+
+    const catBadge = document.createElement('span');
+    catBadge.className = 'item-cat';
+    catBadge.textContent = fmtText(CAT_KEYS[item.cat]);
+    top.append(catBadge);
+
+    if (item.cat === 'medical' && item.subtype && item.subtype !== 'general') {
+      const subTag = document.createElement('span');
+      subTag.className = 'item-tag';
+      subTag.textContent = fmtText(SUBTYPE_KEYS[item.subtype]);
+      top.append(subTag);
+    }
+
+    if (item.date) {
+      const dateSpan = document.createElement('span');
+      dateSpan.className = 'item-date';
+      dateSpan.textContent = item.date;
+      top.append(dateSpan);
+    }
+
+    const desc = document.createElement('div');
+    desc.className = 'item-desc';
+    desc.textContent = item.desc;
+
+    main.append(top, desc);
+
+    if (item.days > 0 && item.rate > 0) {
+      const subDetail = document.createElement('div');
+      subDetail.className = 'item-sub';
+      subDetail.textContent = fmtText('daysRateSummary', {
+        days: item.days,
+        rate: item.rate.toLocaleString('en-US')
+      });
+      main.append(subDetail);
+    }
+
+    const right = document.createElement('div');
+    right.className = 'item-right';
+
+    const amt = document.createElement('span');
+    amt.className = 'item-amount';
+    amt.dir = 'ltr';
+    amt.textContent = fmtNT(item.amount);
+
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'item-action-btn';
+    editBtn.textContent = fmtText('btnEdit');
+    editBtn.setAttribute('aria-label', fmtText('btnEdit') + ': ' + item.desc);
+    editBtn.onclick = () => startEdit(item.id);
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'item-action-btn delete';
+    delBtn.textContent = '×';
+    delBtn.setAttribute('aria-label', fmtText('btnDelete') + ': ' + item.desc);
+    delBtn.onclick = () => deleteEntry(item.id);
+
+    right.append(amt, editBtn, delBtn);
+    li.append(main, right);
+    list.append(li);
+  }
+}
+
+function renderTerms(calc) {
+  el('faultPctRange').value = String(calc.faultPct);
+  el('faultPctInput').value = String(calc.faultPct);
+  el('faultSplitDisplay').textContent =
+    fmtText('otherFaultPrefix', { pct: calc.faultPct }) + ' · ' +
+    fmtText('selfFaultPrefix', { pct: calc.selfPct });
+
+  for (const btn of document.querySelectorAll('.preset-btn')) {
+    const active = Number(btn.dataset.pct) === calc.faultPct;
+    btn.classList.toggle('active', active);
+  }
+
+  if (document.activeElement !== el('consolationInput')) {
+    el('consolationInput').value = state.consolation ? String(state.consolation) : '';
+  }
+  el('compulsoryModeSelect').value = state.compulsoryMode;
+  el('manualCompulsoryRow').hidden = state.compulsoryMode !== 'manual';
+  if (document.activeElement !== el('manualCompulsoryInput')) {
+    el('manualCompulsoryInput').value = state.manualCompulsory ? String(state.manualCompulsory) : '';
+  }
+  if (document.activeElement !== el('prepaidInput')) {
+    el('prepaidInput').value = state.prepaid ? String(state.prepaid) : '';
+  }
+
+  // Compulsory limit tracker
+  el('capTotalText').textContent = fmtNT(calc.estimatedCompulsory) + ' / 200,000';
+  const pct = Math.min(100, Math.round((calc.estimatedCompulsory / COMPULSORY_TOTAL_CAP) * 100));
+  const fill = el('capTotalFill');
+  fill.style.width = pct + '%';
+  fill.classList.toggle('over', calc.overCompulsory > 0);
+
+  el('capTransitText').textContent = fmtNT(calc.sums.transit) + ' / 20,000';
+  el('capCaregiverText').textContent = fmtNT(calc.sums.caregiver) + ' / 36,000';
+
+  const capNote = el('capStatusNote');
+  if (calc.overCompulsory > 0) {
+    capNote.textContent = fmtText('capOverNote', { amt: fmtNT(calc.overCompulsory) });
+    capNote.classList.add('warn');
+  } else {
+    capNote.textContent = fmtText('capWithinNote');
+    capNote.classList.remove('warn');
+  }
+
+  // Case meta inputs
+  if (document.activeElement !== el('accidentDate')) el('accidentDate').value = state.meta.accidentDate;
+  if (document.activeElement !== el('claimantName')) el('claimantName').value = state.meta.claimant;
+  if (document.activeElement !== el('respondentName')) el('respondentName').value = state.meta.respondent;
+  if (document.activeElement !== el('caseRef')) el('caseRef').value = state.meta.caseRef;
+  if (document.activeElement !== el('caseNote')) el('caseNote').value = state.meta.note;
+}
+
+function renderStatement(calc) {
+  const metaGrid = el('stmtMetaGrid');
+  metaGrid.replaceChildren();
+  const today = new Date().toISOString().slice(0, 10);
+  const metaPairs = [
+    [fmtText('stmtMetaAccident'), state.meta.accidentDate || '—'],
+    [fmtText('stmtMetaClaimant'), state.meta.claimant || '—'],
+    [fmtText('stmtMetaRespondent'), state.meta.respondent || '—'],
+    [fmtText('stmtMetaRef'), state.meta.caseRef || '—'],
+    [fmtText('stmtMetaGenerated'), today]
+  ];
+  for (const [label, val] of metaPairs) {
+    const wrap = document.createElement('div');
+    const dt = document.createElement('dt');
+    dt.textContent = label;
+    const dd = document.createElement('dd');
+    dd.textContent = val;
+    wrap.append(dt, dd);
+    metaGrid.append(wrap);
+  }
+
+  const tbody = el('stmtTableBody');
+  tbody.replaceChildren();
+
+  const sorted = [...state.entries].sort((a, b) => {
+    const ci = CATEGORIES.indexOf(a.cat) - CATEGORIES.indexOf(b.cat);
+    if (ci !== 0) return ci;
+    return (a.date || '').localeCompare(b.date || '');
+  });
+
+  if (sorted.length === 0 && calc.consolation === 0) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 4;
+    td.textContent = fmtText('stmtEmptyRow');
+    tr.append(td);
+    tbody.append(tr);
+  } else {
+    for (const item of sorted) {
+      const tr = document.createElement('tr');
+
+      const tdCat = document.createElement('td');
+      tdCat.textContent = fmtText(CAT_KEYS[item.cat]);
+
+      const tdDate = document.createElement('td');
+      tdDate.textContent = item.date || '—';
+
+      const tdDesc = document.createElement('td');
+      let detailText = item.desc;
+      if (item.cat === 'medical' && item.subtype && item.subtype !== 'general') {
+        detailText += ' [' + fmtText(SUBTYPE_KEYS[item.subtype]) + ']';
+      }
+      if (item.days > 0 && item.rate > 0) {
+        detailText += ' (' + fmtText('daysRateSummary', {
+          days: item.days,
+          rate: item.rate.toLocaleString('en-US')
+        }) + ')';
+      }
+      tdDesc.textContent = detailText;
+
+      const tdAmt = document.createElement('td');
+      tdAmt.className = 'num-col';
+      tdAmt.textContent = item.amount.toLocaleString('en-US');
+
+      tr.append(tdCat, tdDate, tdDesc, tdAmt);
+      tbody.append(tr);
+    }
+
+    if (calc.consolation > 0) {
+      const tr = document.createElement('tr');
+      const tdCat = document.createElement('td');
+      tdCat.textContent = fmtText('catConsolation');
+      const tdDate = document.createElement('td');
+      tdDate.textContent = '—';
+      const tdDesc = document.createElement('td');
+      tdDesc.textContent = fmtText('stmtConsolationRow');
+      const tdAmt = document.createElement('td');
+      tdAmt.className = 'num-col';
+      tdAmt.textContent = calc.consolation.toLocaleString('en-US');
+      tr.append(tdCat, tdDate, tdDesc, tdAmt);
+      tbody.append(tr);
+    }
+  }
+
+  const summaryList = el('stmtSummaryList');
+  summaryList.replaceChildren();
+  const rows = [
+    [fmtText('stmtSumTotal'), fmtNT(calc.grossDamages), false],
+    [fmtText('stmtSumFault', { pct: calc.faultPct }), fmtNT(calc.otherPartyShare), false],
+    [fmtText('stmtSumCompulsory'), '− ' + fmtNT(calc.compulsoryOffset), false],
+    [fmtText('stmtSumPrepaid'), '− ' + fmtNT(calc.prepaid), false],
+    [fmtText('stmtSumNet'), fmtNT(calc.netCivilClaim), true]
+  ];
+  for (const [label, val, isTotal] of rows) {
+    const row = document.createElement('div');
+    row.className = isTotal ? 'stmt-sum-row total' : 'stmt-sum-row';
+    const dt = document.createElement('dt');
+    dt.textContent = label;
+    const dd = document.createElement('dd');
+    dd.dir = 'ltr';
+    dd.textContent = val;
+    row.append(dt, dd);
+    summaryList.append(row);
+  }
+
+  const noteBlock = el('stmtNoteBlock');
+  const noteTrimmed = state.meta.note.trim();
+  if (noteTrimmed) {
+    noteBlock.hidden = false;
+    noteBlock.textContent = fmtText('caseNoteLabel') + ': ' + noteTrimmed;
+  } else {
+    noteBlock.hidden = true;
+    noteBlock.textContent = '';
+  }
+}
+
+// Form & Item actions
+function resetForm() {
+  editingId = null;
+  el('itemDesc').value = '';
+  el('itemAmount').value = '';
+  el('itemDays').value = '';
+  el('itemRate').value = '';
+  el('useDaysRateCheck').checked = false;
+  el('medicalSubtype').value = 'general';
+  renderFormState();
+}
+
+function startEdit(id) {
+  const item = state.entries.find(e => e.id === id);
+  if (!item) return;
+  editingId = id;
+  selectedCat = item.cat;
+  el('medicalSubtype').value = item.subtype || 'general';
+  el('itemDesc').value = item.desc;
+  el('itemDate').value = item.date || '';
+  el('itemAmount').value = String(item.amount);
+  const hasDays = item.days > 0 && item.rate > 0;
+  el('useDaysRateCheck').checked = hasDays;
+  el('itemDays').value = hasDays ? String(item.days) : '';
+  el('itemRate').value = hasDays ? String(item.rate) : '';
+  renderFormState();
+  el('itemDesc').focus();
+}
+
+function submitEntry() {
+  const desc = el('itemDesc').value.trim().slice(0, 80);
+  const amount = clampNonNeg(el('itemAmount').value, 0);
+  if (!desc || amount <= 0) {
+    showToast(fmtText('toastValidation'));
+    if (!desc) el('itemDesc').focus();
+    else el('itemAmount').focus();
+    return;
+  }
+  const dateRaw = el('itemDate').value;
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(dateRaw) ? dateRaw : '';
+  const useDays = el('useDaysRateCheck').checked;
+  const days = useDays && Number(el('itemDays').value) > 0 ? Math.min(3650, Number(el('itemDays').value)) : 0;
+  const rate = useDays ? clampNonNeg(el('itemRate').value, 0) : 0;
+  const subtype = selectedCat === 'medical' ? el('medicalSubtype').value : 'general';
+
+  if (editingId) {
+    const idx = state.entries.findIndex(e => e.id === editingId);
+    if (idx !== -1) {
+      state.entries[idx] = { id: editingId, cat: selectedCat, subtype, desc, date, amount, days, rate };
+    }
+    saveState();
+    resetForm();
+    renderAll();
+    showToast(fmtText('toastUpdated'));
+  } else {
+    state.entries.unshift({
+      id: makeId(),
+      cat: selectedCat,
+      subtype,
+      desc,
+      date,
+      amount,
+      days,
+      rate
+    });
+    saveState();
+    resetForm();
+    renderAll();
+    showToast(fmtText('toastAdded'));
+  }
+}
+
+function deleteEntry(id) {
+  const idx = state.entries.findIndex(e => e.id === id);
+  if (idx === -1) return;
+  const removed = state.entries[idx];
+  const prevEditing = editingId === id;
+  if (prevEditing) resetForm();
+  state.entries.splice(idx, 1);
+  saveState();
+  renderAll();
+
+  showToast(fmtText('toastDeleted'), {
+    onUndo: () => {
+      state.entries.splice(Math.min(idx, state.entries.length), 0, removed);
+      saveState();
+      renderAll();
+      showToast(fmtText('toastUndone'));
+    }
+  });
+}
+
+function clearAllEntries() {
+  if (state.entries.length === 0) return;
+  const snapshot = state.entries.map(e => ({ ...e }));
+  resetForm();
+  state.entries = [];
+  saveState();
+  renderAll();
+
+  showToast(fmtText('toastCleared'), {
+    onUndo: () => {
+      state.entries = snapshot;
+      saveState();
+      renderAll();
+      showToast(fmtText('toastUndone'));
+    }
+  });
+}
+
+function loadSampleCase() {
+  const prevSnapshot = JSON.parse(JSON.stringify(state));
+  const today = new Date();
+  const isoDaysAgo = d => {
+    const dt = new Date(today.getTime() - d * 86400000);
+    return dt.toISOString().slice(0, 10);
+  };
+  const sampleEntries = currentLang === 'zh-TW' ? [
+    { id: makeId(), cat: 'medical', subtype: 'emergency', desc: '救護車與急診診療處置費', date: isoDaysAgo(21), amount: 4200, days: 0, rate: 0 },
+    { id: makeId(), cat: 'medical', subtype: 'ward', desc: '住院雙人病房費差額（3 日）', date: isoDaysAgo(18), amount: 6000, days: 3, rate: 2000 },
+    { id: makeId(), cat: 'medical', subtype: 'general', desc: '骨科門診複診、敷料與診斷證明書', date: isoDaysAgo(10), amount: 3850, days: 0, rate: 0 },
+    { id: makeId(), cat: 'transit', subtype: 'general', desc: '術後往返醫院複診計程車資（8 趟）', date: isoDaysAgo(8), amount: 2880, days: 0, rate: 0 },
+    { id: makeId(), cat: 'caregiver', subtype: 'general', desc: '住院與返家初期專人看護費（5 日）', date: isoDaysAgo(16), amount: 12000, days: 5, rate: 2400 },
+    { id: makeId(), cat: 'wages', subtype: 'general', desc: '依診斷書休養不能工作薪資損失（14 日）', date: isoDaysAgo(7), amount: 25200, days: 14, rate: 1800 },
+    { id: makeId(), cat: 'property', subtype: 'general', desc: '機車車殼前叉維修（工資＋零件）與安全帽換新', date: isoDaysAgo(14), amount: 18600, days: 0, rate: 0 }
+  ] : [
+    { id: makeId(), cat: 'medical', subtype: 'emergency', desc: 'Ambulance & ER treatment', date: isoDaysAgo(21), amount: 4200, days: 0, rate: 0 },
+    { id: makeId(), cat: 'medical', subtype: 'ward', desc: 'Hospital room upgrade (3 days)', date: isoDaysAgo(18), amount: 6000, days: 3, rate: 2000 },
+    { id: makeId(), cat: 'medical', subtype: 'general', desc: 'Orthopedic follow-up & medical certificate', date: isoDaysAgo(10), amount: 3850, days: 0, rate: 0 },
+    { id: makeId(), cat: 'transit', subtype: 'general', desc: 'Taxi fares for clinic follow-ups (8 rides)', date: isoDaysAgo(8), amount: 2880, days: 0, rate: 0 },
+    { id: makeId(), cat: 'caregiver', subtype: 'general', desc: 'Inpatient & post-op caregiver (5 days)', date: isoDaysAgo(16), amount: 12000, days: 5, rate: 2400 },
+    { id: makeId(), cat: 'wages', subtype: 'general', desc: 'Lost wages per doctor rest note (14 days)', date: isoDaysAgo(7), amount: 25200, days: 14, rate: 1800 },
+    { id: makeId(), cat: 'property', subtype: 'general', desc: 'Scooter repair (labor + parts) & helmet', date: isoDaysAgo(14), amount: 18600, days: 0, rate: 0 }
+  ];
+
+  state = {
+    schemaVersion: 1,
+    entries: sampleEntries,
+    faultPct: 70,
+    consolation: 60000,
+    compulsoryMode: 'auto',
+    manualCompulsory: 0,
+    prepaid: 5000,
+    meta: {
+      accidentDate: isoDaysAgo(21),
+      claimant: currentLang === 'zh-TW' ? '林小姐（範例）' : 'Ms. Lin (Sample)',
+      respondent: currentLang === 'zh-TW' ? '陳先生（範例）' : 'Mr. Chen (Sample)',
+      caseRef: 'TW-115-SAMPLE',
+      note: currentLang === 'zh-TW'
+        ? '機車維修含原廠零件 12,000 元與工資 6,600 元；強制險醫療實支實付另案送件。'
+        : 'Scooter repair includes NT$12,000 parts + NT$6,600 labor; compulsory medical claimed separately.'
+    }
+  };
+  saveState();
+  resetForm();
+  renderAll();
+  showToast(fmtText('toastSampleLoaded'), {
+    onUndo: () => {
+      state = prevSnapshot;
+      saveState();
+      renderAll();
+      showToast(fmtText('toastUndone'));
+    }
+  });
+}
+
+// Plain-text summary builder (for Copy & R102 Share)
+function buildPlainSummary() {
+  const calc = computeSettlement();
+  const lines = [
+    fmtText('stmtTitle'),
+    '[' + fmtText('regionTag') + ']',
+    ''
+  ];
+  if (state.meta.accidentDate || state.meta.caseRef) {
+    lines.push(
+      fmtText('stmtMetaAccident') + ': ' + (state.meta.accidentDate || '—') +
+      (state.meta.caseRef ? ' | ' + state.meta.caseRef : '')
+    );
+  }
+  for (const cat of CATEGORIES) {
+    if (calc.sums[cat] > 0) {
+      lines.push('• ' + fmtText(CAT_KEYS[cat]) + ': ' + fmtNT(calc.sums[cat]));
+    }
+  }
+  if (calc.consolation > 0) {
+    lines.push('• ' + fmtText('catConsolation') + ': ' + fmtNT(calc.consolation));
+  }
+  lines.push(
+    '',
+    fmtText('stmtSumTotal') + ': ' + fmtNT(calc.grossDamages),
+    fmtText('stmtSumFault', { pct: calc.faultPct }) + ': ' + fmtNT(calc.otherPartyShare),
+    fmtText('stmtSumCompulsory') + ': -' + fmtNT(calc.compulsoryOffset),
+    fmtText('stmtSumPrepaid') + ': -' + fmtNT(calc.prepaid),
+    fmtText('stmtSumNet') + ': ' + fmtNT(calc.netCivilClaim),
+    '',
+    fmtText('disclaimerShort')
+  );
+  return lines.join('\n');
+}
+
+async function copyTextFallback(text) {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fall through to legacy selection copy.
+    }
+  }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.append(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+// Wire controls
+for (const btn of el('catPills').querySelectorAll('.cat-pill')) {
+  btn.onclick = () => {
+    selectedCat = btn.dataset.cat;
+    renderFormState();
+  };
+}
+
+for (const btn of el('filterPills').querySelectorAll('.filter-pill')) {
+  btn.onclick = () => {
+    filterCat = btn.dataset.filter;
+    renderLedger();
+  };
+}
+
+function syncDaysRateAmount() {
+  if (!el('useDaysRateCheck').checked) return;
+  const d = Number(el('itemDays').value);
+  const r = Number(el('itemRate').value);
+  if (Number.isFinite(d) && d > 0 && Number.isFinite(r) && r >= 0) {
+    el('itemAmount').value = String(Math.round(d * r));
+  }
+}
+
+el('useDaysRateCheck').onchange = () => {
+  renderFormState();
+  if (el('useDaysRateCheck').checked && !el('itemRate').value && selectedCat === 'caregiver') {
+    el('itemRate').value = String(COMPULSORY_CAREGIVER_DAILY_CAP);
+  }
+  syncDaysRateAmount();
+};
+
+el('itemDays').oninput = syncDaysRateAmount;
+el('itemRate').oninput = syncDaysRateAmount;
+el('medicalSubtype').onchange = () => {
+  if (el('medicalSubtype').value === 'ward' && !el('itemRate').value) {
+    el('itemRate').value = String(COMPULSORY_WARD_DAILY_CAP);
+  } else if (el('medicalSubtype').value === 'meal' && !el('itemRate').value) {
+    el('itemRate').value = String(COMPULSORY_MEAL_DAILY_CAP);
+  }
+  syncDaysRateAmount();
+};
+
+el('addItemBtn').onclick = submitEntry;
+el('cancelEditBtn').onclick = resetForm;
+el('itemDesc').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); submitEntry(); } };
+el('itemAmount').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); submitEntry(); } };
+
+el('loadSampleBtn').onclick = loadSampleCase;
+el('sampleActionBtn').onclick = loadSampleCase;
+el('clearAllBtn').onclick = clearAllEntries;
+
+function updateFault(val) {
+  state.faultPct = clampInt(val, 0, 100, 70);
+  saveState();
+  renderAll();
+}
+
+el('faultPctRange').oninput = e => updateFault(e.target.value);
+el('faultPctInput').oninput = e => {
+  if (e.target.value === '') return;
+  updateFault(e.target.value);
+};
+
+for (const btn of document.querySelectorAll('.preset-btn')) {
+  btn.onclick = () => updateFault(btn.dataset.pct);
+}
+
+el('consolationInput').oninput = e => {
+  state.consolation = clampNonNeg(e.target.value, 0);
+  saveState();
+  const calc = computeSettlement();
+  renderSummary(calc);
+  renderStatement(calc);
+};
+
+el('compulsoryModeSelect').onchange = e => {
+  state.compulsoryMode = e.target.value === 'manual' ? 'manual' : 'auto';
+  saveState();
+  renderAll();
+};
+
+el('manualCompulsoryInput').oninput = e => {
+  state.manualCompulsory = clampNonNeg(e.target.value, 0);
+  saveState();
+  const calc = computeSettlement();
+  renderSummary(calc);
+  renderStatement(calc);
+};
+
+el('prepaidInput').oninput = e => {
+  state.prepaid = clampNonNeg(e.target.value, 0);
+  saveState();
+  const calc = computeSettlement();
+  renderSummary(calc);
+  renderStatement(calc);
+};
+
+function bindMetaInput(id, key) {
+  const input = el(id);
+  if (!input) return;
+  input.oninput = () => {
+    state.meta[key] = input.value;
+    saveState();
+    renderStatement(computeSettlement());
+  };
+}
+bindMetaInput('accidentDate', 'accidentDate');
+bindMetaInput('claimantName', 'claimant');
+bindMetaInput('respondentName', 'respondent');
+bindMetaInput('caseRef', 'caseRef');
+bindMetaInput('caseNote', 'note');
+
+function setActiveView(view) {
+  activeView = view === 'statement' ? 'statement' : 'ledger';
+  const isStmt = activeView === 'statement';
+  el('editorPanel').hidden = isStmt;
+  el('statementPanel').hidden = !isStmt;
+  el('tabLedgerBtn').classList.toggle('active', !isStmt);
+  el('tabStatementBtn').classList.toggle('active', isStmt);
+  el('tabLedgerBtn').setAttribute('aria-pressed', !isStmt ? 'true' : 'false');
+  el('tabStatementBtn').setAttribute('aria-pressed', isStmt ? 'true' : 'false');
+  if (isStmt) renderStatement(computeSettlement());
+}
+
+el('tabLedgerBtn').onclick = () => setActiveView('ledger');
+el('tabStatementBtn').onclick = () => setActiveView('statement');
+
+el('printBtn').onclick = () => {
+  renderStatement(computeSettlement());
+  window.print();
+};
+
+el('copySummaryBtn').onclick = async () => {
+  const ok = await copyTextFallback(buildPlainSummary());
+  if (ok) showToast(fmtText('toastCopied'));
+};
+
+el('shareBtn').onclick = async () => {
+  const text = buildPlainSummary();
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title: fmtText('stmtTitle'), text });
+      showToast(fmtText('toastShared'));
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  const ok = await copyTextFallback(text);
+  if (ok) showToast(fmtText('toastCopied'));
+};
+
+// Initial render
+translate();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'tw-traffic-settle-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>
