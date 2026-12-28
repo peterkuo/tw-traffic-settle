@@ -146,6 +146,10 @@ const messages = {
     "stmtSignRespondent": "Other Party Signature",
     "stmtSignDate": "Mediation Date",
 
+    "conflictNotice": "Another tab changed this data. Check the latest entries and reopen the item to edit it.",
+    "singleTabNotice": "Use only one tab. This browser cannot coordinate simultaneous saves.",
+    "storageUnavailable": "Temporary changes only. Storage is unavailable. Save a copy before leaving.",
+    "saveFailed": "Could not save. Check local storage and try again.",
     "toastAdded": "Item added",
     "toastUpdated": "Item updated",
     "toastDeleted": "Item removed",
@@ -311,6 +315,10 @@ const messages = {
     "stmtSignRespondent": "對造簽章",
     "stmtSignDate": "調解日期",
 
+    "conflictNotice": "另一分頁已變更資料，本次未寫入。請核對最新清單，如需修改請重新開啟該筆。",
+    "singleTabNotice": "此瀏覽器無法協調同時寫入，請只用一個分頁。",
+    "storageUnavailable": "無法使用本機儲存，變更僅暫留本頁。離開前請另存明細。",
+    "saveFailed": "本次未儲存，請檢查本機可用容量後重試。",
     "toastAdded": "已加入理賠明細",
     "toastUpdated": "已更新項目",
     "toastDeleted": "已刪除項目",

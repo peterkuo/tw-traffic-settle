@@ -39,6 +39,7 @@ let currentLang = 'en';
 let selectedCat = 'medical';
 let filterCat = 'all';
 let editingId = null;
+let editingOriginal = null;
 let activeView = 'ledger';
 
 function showToast(message, options = {}) {
@@ -84,6 +85,7 @@ function defaultState() {
   return {
     schemaVersion: 1,
     entries: [],
+    clearId: '',
     faultPct: 70,
     consolation: 0,
     compulsoryMode: 'auto',
@@ -140,7 +142,7 @@ function makeId() {
   return 'item-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
 }
 
-function loadState() {
+function loadState(strict = false) {
   const fallback = defaultState();
   try {
     const raw = localStorage.getItem(STORAGE_STATE_KEY);
@@ -154,6 +156,7 @@ function loadState() {
     return {
       schemaVersion: 1,
       entries,
+      clearId: typeof parsed.clearId === 'string' ? parsed.clearId : '',
       faultPct: clampInt(parsed.faultPct, 0, 100, 70),
       consolation: clampNonNeg(parsed.consolation, 0),
       compulsoryMode: parsed.compulsoryMode === 'manual' ? 'manual' : 'auto',
@@ -167,23 +170,116 @@ function loadState() {
         note: typeof meta.note === 'string' ? meta.note.slice(0, 300) : ''
       }
     };
-  } catch {
+  } catch (err) {
+    if (strict && !(err instanceof SyntaxError)) throw err;
     return fallback;
   }
 }
 
 let state = loadState();
 
-function saveState() {
-  try {
-    localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(state));
-  } catch {
-    // Ignore storage quota or private-mode failures without breaking UI.
+// Every command is applied to the latest ledger, never to an old tab snapshot.
+const sameValue = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+let pendingWrites = 0;
+let memoryOnly = false;
+const fieldEdits = new Map();
+
+function syncLedger() {
+  if (pendingWrites || memoryOnly) return;
+  let latest;
+  try { latest = loadState(true); } catch { return; }
+  if (!sameValue(state, latest)) {
+    state = latest;
+    renderAll();
   }
 }
 
+window.addEventListener('storage', event => {
+  if (event.key === STORAGE_STATE_KEY || event.key === null) syncLedger();
+});
+window.addEventListener('pageshow', syncLedger);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') syncLedger();
+});
+
+function storageNotice(key) {
+  const banner = el('storageNotice');
+  banner.hidden = !key;
+  banner.textContent = key ? fmtText(key) : '';
+  if (key) showToast(fmtText(key), { durationMs: 5500 });
+}
+
+async function commitChange(change, onSaved) {
+  pendingWrites++;
+  const write = () => {
+    let next;
+    if (!memoryOnly) {
+      try { next = loadState(true); } catch { memoryOnly = true; }
+    }
+    if (memoryOnly) next = JSON.parse(JSON.stringify(state));
+    if (!change(next)) {
+      state = next;
+      renderAll();
+      storageNotice('conflictNotice');
+      return false;
+    }
+    if (!memoryOnly) {
+      try {
+        localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(next));
+      } catch {
+        storageNotice('saveFailed');
+        return false;
+      }
+    }
+    state = next;
+    storageNotice(memoryOnly ? 'storageUnavailable' : navigator.locks ? '' : 'singleTabNotice');
+    renderAll();
+    if (onSaved) onSaved();
+    return true;
+  };
+  try {
+    return navigator.locks ? await navigator.locks.request(STORAGE_STATE_KEY, write) : write();
+  } catch (err) {
+    if (err.name !== 'QuotaExceededError' && err.name !== 'SecurityError') throw err;
+    storageNotice('saveFailed');
+    return false;
+  } finally {
+    pendingWrites--;
+    syncLedger();
+  }
+}
+
+// Preserve unrelated fields and reject a stale concurrent change to this field.
+function saveField(key, value, meta = false) {
+  const target = meta ? state.meta : state;
+  const before = target[key];
+  target[key] = value;
+  const edit = fieldEdits.get(key) || { count: 0, conflict: false };
+  fieldEdits.set(key, edit);
+  edit.count++;
+  commitChange(next => {
+    const dest = meta ? next.meta : next;
+    if (edit.conflict || (dest[key] !== before && dest[key] !== value)) {
+      edit.conflict = true;
+      return false;
+    }
+    dest[key] = value;
+    return true;
+  }).then(ok => {
+    if (!ok) edit.conflict = true;
+    if (--edit.count === 0) {
+      fieldEdits.delete(key);
+      if (edit.conflict) {
+        const current = document.activeElement;
+        if (current && current.matches('input,textarea,select')) current.blur();
+        renderAll();
+      }
+    }
+  });
+}
+
 function isIdleForUpdate() {
-  return !editingId && state.entries.length === 0 && state.consolation === 0 && state.prepaid === 0;
+  return !pendingWrites && !editingId && state.entries.length === 0 && state.consolation === 0 && state.prepaid === 0;
 }
 
 // Global error fallback (design.md robustness baseline)
@@ -197,14 +293,16 @@ window.addEventListener('unhandledrejection', handleFatalError);
 const errorResetBtn = el('errorResetBtn');
 if (errorResetBtn) {
   errorResetBtn.onclick = () => {
-    try { localStorage.removeItem(STORAGE_STATE_KEY); } catch {}
-    state = defaultState();
-    saveState();
-    resetForm();
-    renderAll();
-    const banner = el('errorBanner');
-    if (banner) banner.hidden = true;
-    showToast(fmtText('toastStorageReset'));
+    const before = state;
+    commitChange(next => {
+      if (!sameValue(next, before)) return false;
+      Object.assign(next, defaultState(), { clearId: makeId() });
+      return true;
+    }, () => {
+      resetForm();
+      el('errorBanner').hidden = true;
+      showToast(fmtText('toastStorageReset'));
+    });
   };
 }
 
@@ -685,6 +783,7 @@ function renderStatement(calc) {
 // Form & Item actions
 function resetForm() {
   editingId = null;
+  editingOriginal = null;
   el('itemDesc').value = '';
   el('itemAmount').value = '';
   el('itemDays').value = '';
@@ -698,6 +797,7 @@ function startEdit(id) {
   const item = state.entries.find(e => e.id === id);
   if (!item) return;
   editingId = id;
+  editingOriginal = item;
   selectedCat = item.cat;
   el('medicalSubtype').value = item.subtype || 'general';
   el('itemDesc').value = item.desc;
@@ -727,68 +827,67 @@ function submitEntry() {
   const rate = useDays ? clampNonNeg(el('itemRate').value, 0) : 0;
   const subtype = selectedCat === 'medical' ? el('medicalSubtype').value : 'general';
 
-  if (editingId) {
-    const idx = state.entries.findIndex(e => e.id === editingId);
-    if (idx !== -1) {
-      state.entries[idx] = { id: editingId, cat: selectedCat, subtype, desc, date, amount, days, rate };
+  const original = editingOriginal;
+  const item = { id: editingId || makeId(), cat: selectedCat, subtype, desc, date, amount, days, rate };
+  const submit = el('addItemBtn');
+  if (submit.disabled) return;
+  submit.disabled = true;
+  commitChange(next => {
+    const idx = next.entries.findIndex(e => e.id === item.id);
+    if (original) {
+      if (!sameValue(next.entries[idx], original)) return false;
+      next.entries[idx] = item;
+    } else {
+      if (idx !== -1) return false;
+      next.entries.unshift(item);
     }
-    saveState();
+    return true;
+  }, () => {
     resetForm();
-    renderAll();
-    showToast(fmtText('toastUpdated'));
-  } else {
-    state.entries.unshift({
-      id: makeId(),
-      cat: selectedCat,
-      subtype,
-      desc,
-      date,
-      amount,
-      days,
-      rate
-    });
-    saveState();
-    resetForm();
-    renderAll();
-    showToast(fmtText('toastAdded'));
-  }
+    showToast(fmtText(original ? 'toastUpdated' : 'toastAdded'));
+  }).finally(() => { submit.disabled = false; });
 }
 
 function deleteEntry(id) {
-  const idx = state.entries.findIndex(e => e.id === id);
-  if (idx === -1) return;
-  const removed = state.entries[idx];
-  const prevEditing = editingId === id;
-  if (prevEditing) resetForm();
-  state.entries.splice(idx, 1);
-  saveState();
-  renderAll();
-
-  showToast(fmtText('toastDeleted'), {
-    onUndo: () => {
-      state.entries.splice(Math.min(idx, state.entries.length), 0, removed);
-      saveState();
-      renderAll();
-      showToast(fmtText('toastUndone'));
-    }
+  const removed = state.entries.find(e => e.id === id);
+  if (!removed) return;
+  let idx, clearId;
+  commitChange(next => {
+    idx = next.entries.findIndex(e => e.id === id);
+    if (!sameValue(next.entries[idx], removed)) return false;
+    clearId = next.clearId;
+    next.entries.splice(idx, 1);
+    return true;
+  }, () => {
+    if (editingId === id) resetForm();
+    showToast(fmtText('toastDeleted'), {
+      onUndo: () => commitChange(next => {
+        if (next.clearId !== clearId || next.entries.some(e => e.id === id)) return false;
+        next.entries.splice(Math.min(idx, next.entries.length), 0, removed);
+        return true;
+      }, () => showToast(fmtText('toastUndone')))
+    });
   });
 }
 
 function clearAllEntries() {
-  if (state.entries.length === 0) return;
-  const snapshot = state.entries.map(e => ({ ...e }));
-  resetForm();
-  state.entries = [];
-  saveState();
-  renderAll();
-
-  showToast(fmtText('toastCleared'), {
-    onUndo: () => {
-      state.entries = snapshot;
-      saveState();
-      renderAll();
-      showToast(fmtText('toastUndone'));
-    }
+  const snapshot = state.entries;
+  if (!snapshot.length) return;
+  const clearId = makeId();
+  commitChange(next => {
+    if (!sameValue(next.entries, snapshot)) return false;
+    next.entries = [];
+    next.clearId = clearId;
+    return true;
+  }, () => {
+    resetForm();
+    showToast(fmtText('toastCleared'), {
+      onUndo: () => commitChange(next => {
+        if (next.clearId !== clearId) return false;
+        next.entries.push(...snapshot);
+        return true;
+      }, () => showToast(fmtText('toastUndone')))
+    });
   });
 }
 
@@ -817,9 +916,10 @@ function loadSampleCase() {
     { id: makeId(), cat: 'property', subtype: 'general', desc: 'Scooter repair (labor + parts) & helmet', date: isoDaysAgo(14), amount: 18600, days: 0, rate: 0 }
   ];
 
-  state = {
+  const sample = {
     schemaVersion: 1,
     entries: sampleEntries,
+    clearId: makeId(),
     faultPct: 70,
     consolation: 60000,
     compulsoryMode: 'auto',
@@ -835,16 +935,19 @@ function loadSampleCase() {
         : 'Scooter repair includes NT$12,000 parts + NT$6,600 labor; compulsory medical claimed separately.'
     }
   };
-  saveState();
-  resetForm();
-  renderAll();
-  showToast(fmtText('toastSampleLoaded'), {
-    onUndo: () => {
-      state = prevSnapshot;
-      saveState();
-      renderAll();
-      showToast(fmtText('toastUndone'));
-    }
+  commitChange(next => {
+    if (!sameValue(next, prevSnapshot)) return false;
+    Object.assign(next, sample);
+    return true;
+  }, () => {
+    resetForm();
+    showToast(fmtText('toastSampleLoaded'), {
+      onUndo: () => commitChange(next => {
+        if (!sameValue(next, sample)) return false;
+        Object.assign(next, prevSnapshot, { clearId: makeId() });
+        return true;
+      }, () => showToast(fmtText('toastUndone')))
+    });
   });
 }
 
@@ -961,8 +1064,7 @@ el('sampleActionBtn').onclick = loadSampleCase;
 el('clearAllBtn').onclick = clearAllEntries;
 
 function updateFault(val) {
-  state.faultPct = clampInt(val, 0, 100, 70);
-  saveState();
+  saveField('faultPct', clampInt(val, 0, 100, 70));
   renderAll();
 }
 
@@ -977,30 +1079,26 @@ for (const btn of document.querySelectorAll('.preset-btn')) {
 }
 
 el('consolationInput').oninput = e => {
-  state.consolation = clampNonNeg(e.target.value, 0);
-  saveState();
+  saveField('consolation', clampNonNeg(e.target.value, 0));
   const calc = computeSettlement();
   renderSummary(calc);
   renderStatement(calc);
 };
 
 el('compulsoryModeSelect').onchange = e => {
-  state.compulsoryMode = e.target.value === 'manual' ? 'manual' : 'auto';
-  saveState();
+  saveField('compulsoryMode', e.target.value === 'manual' ? 'manual' : 'auto');
   renderAll();
 };
 
 el('manualCompulsoryInput').oninput = e => {
-  state.manualCompulsory = clampNonNeg(e.target.value, 0);
-  saveState();
+  saveField('manualCompulsory', clampNonNeg(e.target.value, 0));
   const calc = computeSettlement();
   renderSummary(calc);
   renderStatement(calc);
 };
 
 el('prepaidInput').oninput = e => {
-  state.prepaid = clampNonNeg(e.target.value, 0);
-  saveState();
+  saveField('prepaid', clampNonNeg(e.target.value, 0));
   const calc = computeSettlement();
   renderSummary(calc);
   renderStatement(calc);
@@ -1010,8 +1108,7 @@ function bindMetaInput(id, key) {
   const input = el(id);
   if (!input) return;
   input.oninput = () => {
-    state.meta[key] = input.value;
-    saveState();
+    saveField(key, input.value, true);
     renderStatement(computeSettlement());
   };
 }
