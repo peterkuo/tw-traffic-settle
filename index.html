@@ -17,6 +17,8 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc-kit.js"></script>
+  <script defer src="./calc-descriptor.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -48,6 +50,7 @@
     </div>
 
     <div id="storageNotice" class="error-banner" role="alert" hidden></div>
+    <div id="lawWindowBanner" class="error-banner law-banner" role="status" hidden></div>
     <section id="summaryCard" class="card summary-card" aria-label="Settlement summary">
       <div class="hero-row">
         <div class="hero-metric">
@@ -103,6 +106,13 @@
           <span data-text="btnShare">Share</span>
         </button>
       </div>
+      <div id="copyFallbackBox" class="copy-fallback-box" hidden>
+        <div class="copy-fallback-head">
+          <label for="copyFallbackText" data-text="copyFallbackLabel">Copy manually</label>
+          <button id="copyFallbackCloseBtn" type="button" class="btn-ghost" data-text="btnCloseFallback">Close</button>
+        </div>
+        <textarea id="copyFallbackText" rows="5" readonly></textarea>
+      </div>
     </section>
 
     <nav id="viewTabs" class="view-tabs" aria-label="Workspace view">
@@ -115,6 +125,7 @@
         <section id="addCard" class="card">
           <div class="card-head">
             <h2 id="formHeading" data-text="addHeading">Add Receipt / Claim Item</h2>
+            <button id="quickSampleBtn" type="button" class="btn-ghost btn-compact" data-text="btnQuickSample">Load Sample</button>
           </div>
 
           <div id="catPills" class="pill-group" role="group" aria-label="Category">
@@ -202,9 +213,23 @@
           <ul id="itemsList" class="items-list" aria-live="polite"></ul>
 
           <div class="ledger-footer">
-            <button id="sampleActionBtn" type="button" class="btn-ghost" data-text="btnLoadSample">Load Taiwan Sample Case</button>
-            <button id="clearAllBtn" type="button" class="btn-danger-ghost" data-text="btnClearAll" hidden>Clear All</button>
+            <div class="history-btns">
+              <button id="undoStepBtn" type="button" class="btn-ghost" disabled data-text="btnUndoStep">Undo</button>
+              <button id="redoStepBtn" type="button" class="btn-ghost" disabled data-text="btnRedoStep">Redo</button>
+            </div>
+            <div class="ledger-util-btns">
+              <button id="clearAllBtn" type="button" class="btn-danger-ghost" data-text="btnClearAll" hidden>Clear All</button>
+            </div>
           </div>
+
+          <details id="batchPasteDetails" class="paste-details">
+            <summary data-text="batchPasteSummary">Batch Paste from Spreadsheet (TSV)</summary>
+            <div class="paste-body">
+              <small class="field-hint" data-text="batchPasteHint">Paste tab-separated rows: category, subtype, description, YYYY-MM-DD, days, rate, amount.</small>
+              <textarea id="batchPasteInput" rows="3"></textarea>
+              <button id="applyBatchPasteBtn" type="button" class="btn-secondary" data-text="btnApplyPaste">Import Rows</button>
+            </div>
+          </details>
         </section>
       </div>
 
@@ -277,6 +302,7 @@
               </div>
             </div>
             <p id="capStatusNote" class="cap-note"></p>
+            <small id="lawRulePeriodText" class="cap-rule-note"></small>
           </div>
 
           <details id="caseMetaDetails" class="meta-details">

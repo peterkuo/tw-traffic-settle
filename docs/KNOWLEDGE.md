@@ -42,4 +42,17 @@
 
 ## 📥 第四層：近期討論收件區（待壓縮）
 
-（目前無）
+- `2026-12-31`（v004，`R0-VERIFIED`＋`calculator-kit` v1.1.0 同位取代）：
+  - **法規雙核 (`docs/LAW-SPEC.md`)**：核實全國法規資料庫正確 pcode（民法第 217 條 `B0000001`、強制險法第 27／32 條 `G0390060`、給付標準 `G0390067`）與 2026-05-29 會銜修正令（`金管保產字第11504520061號`／`交運字第11500129251號`，2026-07-01 起死亡與第一級失能 200 萬→300 萬、合計 320 萬）；明確標示自動估算僅適用第 2 條傷害醫療，且 2026 前第 2 條歷史子項公報未逐行稽核。
+  - **核心修正**：改以 `calculator-kit` 純 L1 JSON 描述檔（`BigInt HALF_UP`＋人身／財損最大餘數守恆拆分）取代手寫計算，**根治強制險誤扣財損（10,500 組對拍抓出 1,138 筆）與 IEEE-754 浮點進位誤差（3 筆＋複合 1 筆）**，並保留 `tw-traffic-settle.state.v1` 無損回退鏡像、`EditableGrid` 原子 TSV 貼上、50 步 Undo/Redo 與超期撤回。
+  - **踩坑備忘**：(1) `calculator-kit` 的 `op: "const"` 回傳參數原始字串，需改用 `math.add([param, { int: "0" }])` 才會轉為 `BigInt`；(2) `stability-lint --strict`（R202 `css-print-hidden-guard`）要求保留全域 `[hidden] { display: none !important; }`（不可僅限 `@media screen`）；(3) `stability-lint` `law-meta-missing` 靜態檢查不追 `Descriptor.LAW_META`，需在 `app.js` 保留同步常數並以 `verify.mjs` 鎖定零漂移；(4) 手機 `390×844` `@media (max-width: 600px)` 覆寫需放 `style.css` 檔尾才不會被後續基礎規則覆蓋。
+  - **獨立評審團 2.1**：v004 經 3 輪閉環達 **94 / 100（0 P0 / 0 P1）**，五項底線全綠。
+- v003 同來源、同一理賠案以單據 ID 和編輯起始內容核對。鎖內重讀，僅套用本次變更。清空或範例取代前核對快照，清空復原保留新單據。無跨裝置同步。TW 金額為整元，未更動法規、日期或給付計算。
+
+## 領域與參考關係
+
+```knowledge-links
+{"app":"tw-traffic-settle","domain":"台灣理賠明細試算","secondary":["本機單據與列印"],"families":["docs/KNOWLEDGE-CALC-FINANCE.md"],"links":[]}
+```
+
+本案為家族既有列印參考。分頁儲存遵循共用 R204，不共享其他 App 的資料、程式或理賠公式。

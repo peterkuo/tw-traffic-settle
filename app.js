@@ -3,13 +3,35 @@
 const el = id => document.getElementById(id);
 const STORAGE_LANG_KEY = 'tw-traffic-settle.language';
 const STORAGE_STATE_KEY = 'tw-traffic-settle.state.v1';
+const STORAGE_STATE_V2_KEY = 'tw-traffic-settle.state.v2';
 
-const COMPULSORY_TOTAL_CAP = 200000;
-const COMPULSORY_TRANSIT_CAP = 20000;
-const COMPULSORY_CAREGIVER_DAILY_CAP = 1200;
-const COMPULSORY_CAREGIVER_CAP = 36000;
-const COMPULSORY_WARD_DAILY_CAP = 1500;
-const COMPULSORY_MEAL_DAILY_CAP = 180;
+const Kit = globalThis.CalculatorKit;
+const Descriptor = globalThis.CalculatorDescriptor;
+if (!Kit || !Descriptor) {
+  throw new Error('Missing CalculatorKit or CalculatorDescriptor bundle');
+}
+
+const LAW_META = Object.freeze({
+  region: 'TW',
+  taxYear: 2026,
+  effectiveFrom: '2026-01-01',
+  effectiveTo: '2026-12-31',
+  reviewDue: '2027-01-15',
+  authority: 'FSC / MOTC / MOJ Taiwan',
+  officialUrl: 'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0390067',
+  checkedAt: '2026-12-31',
+  timeZone: 'Asia/Taipei'
+});
+const calcEngine = Kit.createCalculatorEngine(Descriptor);
+const receiptGridSpec = Descriptor.grids.find(g => g.id === 'receipts');
+
+const DEFAULT_PARAMS = Descriptor.params.tw2026h2;
+const COMPULSORY_TOTAL_CAP = Number(DEFAULT_PARAMS.compulsoryTotalCap);
+const COMPULSORY_TRANSIT_CAP = Number(DEFAULT_PARAMS.compulsoryTransitCap);
+const COMPULSORY_CAREGIVER_DAILY_CAP = Number(DEFAULT_PARAMS.compulsoryCaregiverDailyCap);
+const COMPULSORY_CAREGIVER_CAP = Number(DEFAULT_PARAMS.compulsoryCaregiverCap);
+const COMPULSORY_WARD_DAILY_CAP = Number(DEFAULT_PARAMS.compulsoryWardDailyCap);
+const COMPULSORY_MEAL_DAILY_CAP = Number(DEFAULT_PARAMS.compulsoryMealDailyCap);
 
 const CATEGORIES = ['medical', 'transit', 'caregiver', 'wages', 'property'];
 const CAT_KEYS = {
@@ -41,6 +63,25 @@ let filterCat = 'all';
 let editingId = null;
 let editingOriginal = null;
 let activeView = 'ledger';
+let pendingWrites = 0;
+let memoryOnly = false;
+let copyRevision = 0;
+let lastCalc = null;
+let termErrors = {
+  consolation: false,
+  manualCompulsory: false,
+  prepaid: false,
+  faultPct: false
+};
+
+function taipeiTodayIso(now = new Date()) {
+  return new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Asia/Taipei',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(now);
+}
 
 function showToast(message, options = {}) {
   if (!toast || !toastMessage) return;
@@ -101,6 +142,13 @@ function defaultState() {
   };
 }
 
+function makeId() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return 'item-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+}
+
 function clampInt(val, min, max, fallback = 0) {
   const n = Math.round(Number(val));
   if (!Number.isFinite(n)) return fallback;
@@ -110,7 +158,23 @@ function clampInt(val, min, max, fallback = 0) {
 function clampNonNeg(val, fallback = 0) {
   const n = Math.round(Number(val));
   if (!Number.isFinite(n) || n < 0) return fallback;
-  return n;
+  return Math.min(999999999, n);
+}
+
+function parseStrictWholeTwd(raw) {
+  const s = raw === undefined || raw === null ? '' : String(raw).trim();
+  if (s === '') return { ok: true, value: 0, big: 0n };
+  const parsed = Kit.parseStrictInputNumber(s, {
+    digits: 0,
+    decimal: '.',
+    group: ',',
+    allowGrouping: true,
+    signed: false,
+    min: 0n,
+    max: 999999999n
+  });
+  if (parsed.status !== 'ok') return { ok: false, value: null, big: null, reason: parsed.reason };
+  return { ok: true, value: Number(parsed.value), big: parsed.value };
 }
 
 function sanitizeEntry(raw) {
@@ -118,9 +182,13 @@ function sanitizeEntry(raw) {
   const cat = CATEGORIES.includes(raw.cat) ? raw.cat : 'medical';
   const subtype = cat === 'medical' && Object.hasOwn(SUBTYPE_KEYS, raw.subtype) ? raw.subtype : 'general';
   const desc = typeof raw.desc === 'string' ? raw.desc.trim().slice(0, 80) : '';
-  const date = typeof raw.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.date) ? raw.date : '';
+  const dateRaw = typeof raw.date === 'string' ? raw.date : '';
+  const date = dateRaw && Kit.parseStrictIsoDate(dateRaw).status === 'ok' ? dateRaw : '';
   const amount = clampNonNeg(raw.amount, 0);
-  const days = Number.isFinite(Number(raw.days)) && Number(raw.days) > 0 ? Math.min(3650, Number(raw.days)) : 0;
+  const daysNum = Number(raw.days);
+  const days = Number.isFinite(daysNum) && daysNum > 0
+    ? Math.min(3650, Math.round(daysNum * 10) / 10)
+    : 0;
   const rate = clampNonNeg(raw.rate, 0);
   if (!desc || amount <= 0) return null;
   return {
@@ -135,127 +203,283 @@ function sanitizeEntry(raw) {
   };
 }
 
-function makeId() {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID();
-  }
-  return 'item-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
-}
-
-function loadState(strict = false) {
+function normalizeStateObj(raw) {
   const fallback = defaultState();
-  try {
-    const raw = localStorage.getItem(STORAGE_STATE_KEY);
-    if (!raw) return fallback;
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return fallback;
-    const entries = Array.isArray(parsed.entries)
-      ? parsed.entries.map(sanitizeEntry).filter(Boolean)
-      : [];
-    const meta = parsed.meta && typeof parsed.meta === 'object' ? parsed.meta : {};
-    return {
-      schemaVersion: 1,
-      entries,
-      clearId: typeof parsed.clearId === 'string' ? parsed.clearId : '',
-      faultPct: clampInt(parsed.faultPct, 0, 100, 70),
-      consolation: clampNonNeg(parsed.consolation, 0),
-      compulsoryMode: parsed.compulsoryMode === 'manual' ? 'manual' : 'auto',
-      manualCompulsory: clampNonNeg(parsed.manualCompulsory, 0),
-      prepaid: clampNonNeg(parsed.prepaid, 0),
-      meta: {
-        accidentDate: typeof meta.accidentDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(meta.accidentDate) ? meta.accidentDate : '',
-        claimant: typeof meta.claimant === 'string' ? meta.claimant.slice(0, 40) : '',
-        respondent: typeof meta.respondent === 'string' ? meta.respondent.slice(0, 40) : '',
-        caseRef: typeof meta.caseRef === 'string' ? meta.caseRef.slice(0, 60) : '',
-        note: typeof meta.note === 'string' ? meta.note.slice(0, 300) : ''
-      }
-    };
-  } catch (err) {
-    if (strict && !(err instanceof SyntaxError)) throw err;
-    return fallback;
-  }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return fallback;
+  const entries = Array.isArray(raw.entries)
+    ? raw.entries.map(sanitizeEntry).filter(Boolean).slice(0, 500)
+    : [];
+  const meta = raw.meta && typeof raw.meta === 'object' ? raw.meta : {};
+  const accRaw = typeof meta.accidentDate === 'string' ? meta.accidentDate : '';
+  return {
+    schemaVersion: 1,
+    entries,
+    clearId: typeof raw.clearId === 'string' ? raw.clearId : '',
+    faultPct: clampInt(raw.faultPct, 0, 100, 70),
+    consolation: clampNonNeg(raw.consolation, 0),
+    compulsoryMode: raw.compulsoryMode === 'manual' ? 'manual' : 'auto',
+    manualCompulsory: clampNonNeg(raw.manualCompulsory, 0),
+    prepaid: clampNonNeg(raw.prepaid, 0),
+    meta: {
+      accidentDate: accRaw && Kit.parseStrictIsoDate(accRaw).status === 'ok' ? accRaw : '',
+      claimant: typeof meta.claimant === 'string' ? meta.claimant.slice(0, 40) : '',
+      respondent: typeof meta.respondent === 'string' ? meta.respondent.slice(0, 40) : '',
+      caseRef: typeof meta.caseRef === 'string' ? meta.caseRef.slice(0, 60) : '',
+      note: typeof meta.note === 'string' ? meta.note.slice(0, 300) : ''
+    }
+  };
 }
 
-let state = loadState();
+function stateToV2(v1) {
+  const n = normalizeStateObj(v1);
+  return {
+    schemaVersion: 2,
+    entries: n.entries.map(e => ({
+      id: e.id,
+      cat: e.cat,
+      subtype: e.subtype,
+      desc: e.desc,
+      date: e.date,
+      days: String(e.days),
+      rate: String(e.rate),
+      amount: String(e.amount)
+    })),
+    clearId: n.clearId,
+    faultPct: String(n.faultPct),
+    consolation: String(n.consolation),
+    compulsoryMode: n.compulsoryMode,
+    manualCompulsory: String(n.manualCompulsory),
+    prepaid: String(n.prepaid),
+    meta: { ...n.meta }
+  };
+}
 
-// Every command is applied to the latest ledger, never to an old tab snapshot.
+function isValidV2State(v2) {
+  if (!v2 || typeof v2 !== 'object' || Array.isArray(v2)) return false;
+  if (v2.schemaVersion !== 2) return false;
+  if (!Array.isArray(v2.entries) || v2.entries.length > 500) return false;
+  if (!['auto', 'manual'].includes(v2.compulsoryMode)) return false;
+  if (typeof v2.clearId !== 'string') return false;
+  if (!v2.meta || typeof v2.meta !== 'object' || Array.isArray(v2.meta)) return false;
+  const f = Kit.parseStrictInputNumber(String(v2.faultPct ?? ''), { digits: 0, allowGrouping: false, signed: false, min: 0n, max: 100n });
+  if (f.status !== 'ok') return false;
+  for (const k of ['consolation', 'manualCompulsory', 'prepaid']) {
+    const p = Kit.parseStrictInputNumber(String(v2[k] ?? ''), { digits: 0, allowGrouping: false, signed: false, min: 0n, max: 999999999n });
+    if (p.status !== 'ok') return false;
+  }
+  const seenIds = new Set();
+  for (const e of v2.entries) {
+    if (!e || typeof e !== 'object' || !e.id || typeof e.id !== 'string' || seenIds.has(e.id)) return false;
+    seenIds.add(e.id);
+    if (!CATEGORIES.includes(e.cat)) return false;
+    if (!Object.hasOwn(SUBTYPE_KEYS, e.subtype)) return false;
+    if (typeof e.desc !== 'string' || !e.desc.trim() || e.desc.length > 80) return false;
+    if (typeof e.date !== 'string' || (e.date !== '' && Kit.parseStrictIsoDate(e.date).status !== 'ok')) return false;
+    const dP = Kit.parseStrictInputNumber(String(e.days ?? '0'), { digits: 1, allowGrouping: false, signed: false, min: 0n, max: 36500n });
+    const rP = Kit.parseStrictInputNumber(String(e.rate ?? '0'), { digits: 0, allowGrouping: false, signed: false, min: 0n, max: 999999999n });
+    const aP = Kit.parseStrictInputNumber(String(e.amount ?? ''), { digits: 0, allowGrouping: false, signed: false, min: 1n, max: 999999999n });
+    if (dP.status !== 'ok' || rP.status !== 'ok' || aP.status !== 'ok') return false;
+  }
+  return true;
+}
+
+function v2ToState(v2) {
+  if (!isValidV2State(v2)) return defaultState();
+  return {
+    schemaVersion: 1,
+    entries: v2.entries.map(e => ({
+      id: e.id,
+      cat: e.cat,
+      subtype: e.subtype,
+      desc: e.desc,
+      date: e.date,
+      days: Number(e.days),
+      rate: Number(e.rate),
+      amount: Number(e.amount)
+    })),
+    clearId: v2.clearId,
+    faultPct: Number(v2.faultPct),
+    consolation: Number(v2.consolation),
+    compulsoryMode: v2.compulsoryMode,
+    manualCompulsory: Number(v2.manualCompulsory),
+    prepaid: Number(v2.prepaid),
+    meta: {
+      accidentDate: typeof v2.meta.accidentDate === 'string' ? v2.meta.accidentDate : '',
+      claimant: typeof v2.meta.claimant === 'string' ? v2.meta.claimant.slice(0, 40) : '',
+      respondent: typeof v2.meta.respondent === 'string' ? v2.meta.respondent.slice(0, 40) : '',
+      caseRef: typeof v2.meta.caseRef === 'string' ? v2.meta.caseRef.slice(0, 60) : '',
+      note: typeof v2.meta.note === 'string' ? v2.meta.note.slice(0, 300) : ''
+    }
+  };
+}
+
+function projectV2ToV1Lossless(v2) {
+  if (!isValidV2State(v2)) return { lossless: false, v1State: null };
+  return { lossless: true, v1State: v2ToState(v2) };
+}
+
+const storageCtrl = Kit.createRevisionSafeStorage({
+  appId: 'tw-traffic-settle',
+  legacyKey: STORAGE_STATE_KEY,
+  v2Key: STORAGE_STATE_V2_KEY,
+  targetSchemaVersion: 2,
+  defaultState: stateToV2(defaultState()),
+  validateV2: isValidV2State,
+  transformV1ToV2: v1 => stateToV2(v1),
+  projectV2ToV1: projectV2ToV1Lossless
+});
+
+function toGridRows(entries) {
+  return entries.map(e => ({
+    id: e.id,
+    cat: e.cat,
+    subtype: e.subtype,
+    desc: e.desc,
+    date: e.date,
+    days: String(e.days),
+    rate: String(e.rate),
+    amount: String(e.amount)
+  }));
+}
+
+function fromGridRows(rows) {
+  return rows.map(r => ({
+    id: r.id,
+    cat: CATEGORIES.includes(r.cat) ? r.cat : 'medical',
+    subtype: r.cat === 'medical' && Object.hasOwn(SUBTYPE_KEYS, r.subtype) ? r.subtype : 'general',
+    desc: String(r.desc ?? '').trim().slice(0, 80),
+    date: String(r.date ?? ''),
+    days: r.days === '' ? 0 : Number(r.days),
+    rate: r.rate === '' ? 0 : Number(r.rate),
+    amount: Number(r.amount)
+  }));
+}
+
+const initialLoad = storageCtrl.load();
+let state = v2ToState(initialLoad.state);
+const gridModel = Kit.createEditableGridModel({
+  gridSpec: receiptGridSpec,
+  format: Descriptor.format,
+  initialRows: toGridRows(state.entries)
+});
+const historyStack = Kit.createHistoryStack({ limit: 50, initial: state });
+
+if (initialLoad.needsRecovery && el('errorBanner')) {
+  el('errorBanner').hidden = false;
+}
+
 const sameValue = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-let pendingWrites = 0;
-let memoryOnly = false;
-const fieldEdits = new Map();
+
+function syncGridFromState() {
+  gridModel.setRows(toGridRows(state.entries));
+}
+
+function syncHistoryButtons() {
+  const undoBtn = el('undoStepBtn');
+  const redoBtn = el('redoStepBtn');
+  if (undoBtn) undoBtn.disabled = !historyStack.canUndo();
+  if (redoBtn) redoBtn.disabled = !historyStack.canRedo();
+}
+
+function storageNotice(key) {
+  const banner = el('storageNotice');
+  if (!banner) return;
+  banner.hidden = !key;
+  banner.textContent = key ? fmtText(key) : '';
+  if (key) showToast(fmtText(key), { durationMs: 5500 });
+}
 
 function syncLedger() {
   if (pendingWrites || memoryOnly) return;
-  let latest;
-  try { latest = loadState(true); } catch { return; }
+  const loaded = storageCtrl.reloadFromExternal();
+  if (loaded.needsRecovery) {
+    if (el('errorBanner')) el('errorBanner').hidden = false;
+    return;
+  }
+  const latest = v2ToState(loaded.state);
   if (!sameValue(state, latest)) {
     state = latest;
+    syncGridFromState();
+    historyStack.replaceCurrent(state, 'external-sync');
     renderAll();
   }
 }
 
 window.addEventListener('storage', event => {
-  if (event.key === STORAGE_STATE_KEY || event.key === null) syncLedger();
+  if (event.key === STORAGE_STATE_KEY || event.key === STORAGE_STATE_V2_KEY || event.key === null) {
+    syncLedger();
+  }
 });
 window.addEventListener('pageshow', syncLedger);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') syncLedger();
 });
 
-function storageNotice(key) {
-  const banner = el('storageNotice');
-  banner.hidden = !key;
-  banner.textContent = key ? fmtText(key) : '';
-  if (key) showToast(fmtText(key), { durationMs: 5500 });
-}
-
-async function commitChange(change, onSaved) {
+async function commitChange(mutator, onSaved, { historyLabel = 'edit', mergeKey = null, recordHistory = true } = {}) {
   pendingWrites++;
-  const write = () => {
-    let next;
+  try {
+    let baseState = state;
     if (!memoryOnly) {
-      try { next = loadState(true); } catch { memoryOnly = true; }
+      const fresh = storageCtrl.reloadFromExternal();
+      if (fresh.needsRecovery) {
+        storageNotice('conflictNotice');
+        return false;
+      }
+      baseState = v2ToState(fresh.state);
     }
-    if (memoryOnly) next = JSON.parse(JSON.stringify(state));
-    if (!change(next)) {
-      state = next;
+    const candidate = JSON.parse(JSON.stringify(baseState));
+    if (!mutator(candidate)) {
+      state = baseState;
+      syncGridFromState();
       renderAll();
       storageNotice('conflictNotice');
       return false;
     }
+    const nextV2 = stateToV2(candidate);
     if (!memoryOnly) {
-      try {
-        localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(next));
-      } catch {
-        storageNotice('saveFailed');
-        return false;
+      const saved = await storageCtrl.saveAsync(nextV2);
+      if (!saved.saved) {
+        if (saved.conflict) {
+          if (saved.externalState) {
+            state = v2ToState(saved.externalState);
+            syncGridFromState();
+            renderAll();
+          }
+          storageNotice('conflictNotice');
+          return false;
+        }
+        if (saved.reason === 'storage-unavailable') {
+          memoryOnly = true;
+          storageNotice('storageUnavailable');
+        } else {
+          storageNotice('saveFailed');
+          return false;
+        }
+      } else {
+        storageNotice(storageCtrl.hasWebLocks() ? '' : 'singleTabNotice');
       }
     }
-    state = next;
-    storageNotice(memoryOnly ? 'storageUnavailable' : navigator.locks ? '' : 'singleTabNotice');
+    state = v2ToState(nextV2);
+    syncGridFromState();
+    if (recordHistory) historyStack.push(state, historyLabel, { mergeKey });
+    copyRevision += 1;
+    Kit.clearCopyFallback(el('copyFallbackBox'), el('copyFallbackText'));
     renderAll();
     if (onSaved) onSaved();
     return true;
-  };
-  try {
-    return navigator.locks ? await navigator.locks.request(STORAGE_STATE_KEY, write) : write();
-  } catch (err) {
-    if (err.name !== 'QuotaExceededError' && err.name !== 'SecurityError') throw err;
-    storageNotice('saveFailed');
-    return false;
   } finally {
     pendingWrites--;
-    syncLedger();
   }
 }
 
-// Preserve unrelated fields and reject a stale concurrent change to this field.
-function saveField(key, value, meta = false) {
+const fieldEdits = new Map();
+function saveField(key, value, meta = false, mergeKey = null) {
   const target = meta ? state.meta : state;
   const before = target[key];
   target[key] = value;
-  const edit = fieldEdits.get(key) || { count: 0, conflict: false };
-  fieldEdits.set(key, edit);
+  const editKey = (meta ? 'meta.' : '') + key;
+  const edit = fieldEdits.get(editKey) || { count: 0, conflict: false };
+  fieldEdits.set(editKey, edit);
   edit.count++;
   commitChange(next => {
     const dest = meta ? next.meta : next;
@@ -265,10 +489,10 @@ function saveField(key, value, meta = false) {
     }
     dest[key] = value;
     return true;
-  }).then(ok => {
+  }, null, { historyLabel: 'field:' + editKey, mergeKey }).then(ok => {
     if (!ok) edit.conflict = true;
     if (--edit.count === 0) {
-      fieldEdits.delete(key);
+      fieldEdits.delete(editKey);
       if (edit.conflict) {
         const current = document.activeElement;
         if (current && current.matches('input,textarea,select')) current.blur();
@@ -282,7 +506,6 @@ function isIdleForUpdate() {
   return !pendingWrites && !editingId && state.entries.length === 0 && state.consolation === 0 && state.prepaid === 0;
 }
 
-// Global error fallback (design.md robustness baseline)
 function handleFatalError() {
   const banner = el('errorBanner');
   if (banner) banner.hidden = false;
@@ -292,17 +515,20 @@ window.addEventListener('unhandledrejection', handleFatalError);
 
 const errorResetBtn = el('errorResetBtn');
 if (errorResetBtn) {
-  errorResetBtn.onclick = () => {
-    const before = state;
-    commitChange(next => {
-      if (!sameValue(next, before)) return false;
-      Object.assign(next, defaultState(), { clearId: makeId() });
-      return true;
-    }, () => {
+  errorResetBtn.onclick = async () => {
+    const res = await storageCtrl.recoverToDefaultsAsync({ allowOverwriteFutureSchema: false });
+    if (res.recovered) {
+      state = v2ToState(res.state);
+      syncGridFromState();
+      historyStack.clear(state);
+      termErrors = { consolation: false, manualCompulsory: false, prepaid: false, faultPct: false };
       resetForm();
       el('errorBanner').hidden = true;
+      renderAll();
       showToast(fmtText('toastStorageReset'));
-    });
+    } else {
+      storageNotice('conflictNotice');
+    }
   };
 }
 
@@ -330,8 +556,15 @@ function renderRichText(node, text) {
 }
 
 function fmtNT(amount) {
-  const n = Math.round(Number(amount) || 0);
-  return 'NT$ ' + n.toLocaleString('en-US');
+  if (amount === null || amount === undefined) return '—';
+  return Kit.formatMinorCurrencyBigInt(amount, {
+    digits: 0,
+    decimal: '.',
+    group: ',',
+    symbol: 'NT$',
+    symbolPosition: 'prefix',
+    space: ' '
+  });
 }
 
 function fmtText(key, vars = {}) {
@@ -370,6 +603,8 @@ function translate() {
   el('respondentName').placeholder = t.respondentPlaceholder;
   el('caseRef').placeholder = t.caseRefPlaceholder;
   el('caseNote').placeholder = t.caseNotePlaceholder;
+  const pasteEl = el('batchPasteInput');
+  if (pasteEl) pasteEl.placeholder = t.batchPastePlaceholder;
 
   const fb = el('feedback');
   if (fb) {
@@ -417,89 +652,241 @@ document.addEventListener('keydown', event => {
   }
 });
 
-// Calculation engine
+// Deterministic calculation engine bridge (R274 + calculator-kit DAG)
+function capByDaysTenthsBig(amountBig, daysNum, dailyCapBig) {
+  if (!daysNum || daysNum <= 0) return amountBig;
+  const daysTenths = BigInt(Math.round(daysNum * 10));
+  const cap = Kit.divRoundBigInt(daysTenths * dailyCapBig, 10n, 'HALF_UP');
+  return amountBig < cap ? amountBig : cap;
+}
+
 function computeSettlement() {
-  const sums = { medical: 0, transit: 0, caregiver: 0, wages: 0, property: 0 };
-  let eligibleMedical = 0;
-  let rawEligibleCaregiver = 0;
+  const sums = { medical: 0n, transit: 0n, caregiver: 0n, wages: 0n, property: 0n };
+  let medGeneral = 0n;
+  let medWardTotal = 0n;
+  let medWardEligible = 0n;
+  let medMealTotal = 0n;
+  let medMealEligible = 0n;
+  let careEligibleRaw = 0n;
+
+  const evalInfo = Kit.resolveUiEvaluationDate(Descriptor, state.meta.accidentDate);
+  const activeRuleSet = Descriptor.ruleSets.find(r => r.id === evalInfo.ruleSetId) || Descriptor.ruleSets[Descriptor.ruleSets.length - 1];
+  const activeParams = Descriptor.params[activeRuleSet.paramsRef];
+  const wardCap = BigInt(activeParams.compulsoryWardDailyCap);
+  const mealCap = BigInt(activeParams.compulsoryMealDailyCap);
+  const careCap = BigInt(activeParams.compulsoryCaregiverDailyCap);
 
   for (const entry of state.entries) {
-    sums[entry.cat] += entry.amount;
+    const amt = BigInt(clampNonNeg(entry.amount, 0));
+    sums[entry.cat] += amt;
     if (entry.cat === 'medical') {
-      if (entry.subtype === 'ward' && entry.days > 0) {
-        eligibleMedical += Math.min(entry.amount, Math.round(entry.days * COMPULSORY_WARD_DAILY_CAP));
-      } else if (entry.subtype === 'meal' && entry.days > 0) {
-        eligibleMedical += Math.min(entry.amount, Math.round(entry.days * COMPULSORY_MEAL_DAILY_CAP));
+      if (entry.subtype === 'ward') {
+        medWardTotal += amt;
+        medWardEligible += capByDaysTenthsBig(amt, entry.days, wardCap);
+      } else if (entry.subtype === 'meal') {
+        medMealTotal += amt;
+        medMealEligible += capByDaysTenthsBig(amt, entry.days, mealCap);
       } else {
-        eligibleMedical += entry.amount;
+        medGeneral += amt;
       }
     } else if (entry.cat === 'caregiver') {
-      if (entry.days > 0) {
-        rawEligibleCaregiver += Math.min(entry.amount, Math.round(entry.days * COMPULSORY_CAREGIVER_DAILY_CAP));
-      } else {
-        rawEligibleCaregiver += entry.amount;
-      }
+      careEligibleRaw += capByDaysTenthsBig(amt, entry.days, careCap);
     }
   }
 
-  const eligibleTransit = Math.min(sums.transit, COMPULSORY_TRANSIT_CAP);
-  const eligibleCaregiver = Math.min(rawEligibleCaregiver, COMPULSORY_CAREGIVER_CAP);
-  const estimatedCompulsory = Math.min(
-    COMPULSORY_TOTAL_CAP,
-    eligibleMedical + eligibleTransit + eligibleCaregiver
+  const hasTermError = Object.values(termErrors).some(Boolean);
+  if (hasTermError || evalInfo.status === 'notApplicable') {
+    return {
+      valid: false,
+      actionsAllowed: false,
+      rawResult: null,
+      evalInfo,
+      ruleSetId: evalInfo.ruleSetId,
+      evalStatus: evalInfo.status,
+      reviewDue: evalInfo.reviewDue,
+      reason: hasTermError ? 'invalid-term-input' : (evalInfo.reason || 'date-outside-window'),
+      sums: Object.fromEntries(Object.entries(sums).map(([k, v]) => [k, Number(v)])),
+      receiptsTotal: null,
+      consolation: null,
+      grossDamages: null,
+      bodilyGross: null,
+      propertyGross: null,
+      faultPct: clampInt(state.faultPct, 0, 100, 70),
+      selfPct: 100 - clampInt(state.faultPct, 0, 100, 70),
+      otherPartyShare: null,
+      selfPartyShare: null,
+      bodilyFaultShare: null,
+      propertyFaultShare: null,
+      eligibleMedical: null,
+      eligibleTransit: null,
+      eligibleCaregiver: null,
+      estimatedCompulsory: null,
+      compulsoryOffset: null,
+      bodilyAfterCompulsory: null,
+      prepaid: null,
+      netCivilClaim: null,
+      overCompulsory: null,
+      compulsoryDeathCap: Number(activeParams.compulsoryDeathCap),
+      compulsoryCombinedCap: Number(activeParams.compulsoryCombinedCap),
+      isManualOverRefCap: false
+    };
+  }
+
+  const engineRes = calcEngine.evaluate(
+    {
+      medicalGeneral: medGeneral.toString(),
+      medicalWardTotal: medWardTotal.toString(),
+      medicalWardEligible: medWardEligible.toString(),
+      medicalMealTotal: medMealTotal.toString(),
+      medicalMealEligible: medMealEligible.toString(),
+      transitTotal: sums.transit.toString(),
+      caregiverTotal: sums.caregiver.toString(),
+      caregiverEligibleRaw: careEligibleRaw.toString(),
+      wagesTotal: sums.wages.toString(),
+      propertyTotal: sums.property.toString(),
+      consolation: String(clampNonNeg(state.consolation, 0)),
+      faultPct: String(clampInt(state.faultPct, 0, 100, 70)),
+      compulsoryMode: state.compulsoryMode === 'manual' ? 'manual' : 'auto',
+      manualCompulsory: String(clampNonNeg(state.manualCompulsory, 0)),
+      prepaid: String(clampNonNeg(state.prepaid, 0))
+    },
+    {
+      rawGrids: { receipts: toGridRows(state.entries) },
+      evaluationDate: evalInfo.evaluationDate
+    }
   );
 
-  const receiptsTotal = sums.medical + sums.transit + sums.caregiver + sums.wages + sums.property;
-  const consolation = clampNonNeg(state.consolation, 0);
-  const grossDamages = receiptsTotal + consolation;
-  const faultPct = clampInt(state.faultPct, 0, 100, 70);
-  const otherPartyShare = Math.round(grossDamages * (faultPct / 100));
-  const compulsoryOffset = state.compulsoryMode === 'manual'
-    ? clampNonNeg(state.manualCompulsory, 0)
-    : estimatedCompulsory;
-  const prepaid = clampNonNeg(state.prepaid, 0);
-  const netCivilClaim = Math.max(0, otherPartyShare - compulsoryOffset - prepaid);
+  if (!engineRes.actionsAllowed || !engineRes.snapshot) {
+    return {
+      valid: false,
+      actionsAllowed: false,
+      rawResult: engineRes,
+      evalInfo,
+      ruleSetId: engineRes.ruleSetId,
+      evalStatus: engineRes.status,
+      reviewDue: evalInfo.reviewDue,
+      reason: engineRes.reason || 'invalid-calculation',
+      sums: Object.fromEntries(Object.entries(sums).map(([k, v]) => [k, Number(v)])),
+      receiptsTotal: null,
+      consolation: null,
+      grossDamages: null,
+      bodilyGross: null,
+      propertyGross: null,
+      faultPct: clampInt(state.faultPct, 0, 100, 70),
+      selfPct: 100 - clampInt(state.faultPct, 0, 100, 70),
+      otherPartyShare: null,
+      selfPartyShare: null,
+      bodilyFaultShare: null,
+      propertyFaultShare: null,
+      eligibleMedical: null,
+      eligibleTransit: null,
+      eligibleCaregiver: null,
+      estimatedCompulsory: null,
+      compulsoryOffset: null,
+      bodilyAfterCompulsory: null,
+      prepaid: null,
+      netCivilClaim: null,
+      overCompulsory: null,
+      compulsoryDeathCap: Number(activeParams.compulsoryDeathCap),
+      compulsoryCombinedCap: Number(activeParams.compulsoryCombinedCap),
+      isManualOverRefCap: false
+    };
+  }
 
-  const compulsoryPoolRaw = sums.medical + sums.transit + sums.caregiver;
-  const overCompulsory = Math.max(0, compulsoryPoolRaw - estimatedCompulsory);
-
+  const out = engineRes.snapshot.outputs;
   return {
-    sums,
-    receiptsTotal,
-    consolation,
-    grossDamages,
-    faultPct,
-    selfPct: 100 - faultPct,
-    otherPartyShare,
-    eligibleMedical,
-    eligibleTransit,
-    eligibleCaregiver,
-    estimatedCompulsory,
-    compulsoryOffset,
-    prepaid,
-    netCivilClaim,
-    overCompulsory
+    valid: true,
+    actionsAllowed: true,
+    rawResult: engineRes,
+    evalInfo,
+    ruleSetId: engineRes.ruleSetId,
+    evalStatus: evalInfo.status,
+    reviewDue: evalInfo.reviewDue,
+    reason: null,
+    sums: Object.fromEntries(Object.entries(sums).map(([k, v]) => [k, Number(v)])),
+    receiptsTotal: Number(out.receiptsTotal),
+    consolation: clampNonNeg(state.consolation, 0),
+    grossDamages: Number(out.grossDamages),
+    bodilyGross: Number(out.bodilyGross),
+    propertyGross: Number(out.propertyGross),
+    faultPct: Number(out.faultPct),
+    selfPct: Number(out.selfPct),
+    otherPartyShare: Number(out.otherPartyShare),
+    selfPartyShare: Number(out.selfPartyShare),
+    bodilyFaultShare: Number(out.bodilyFaultShare),
+    propertyFaultShare: Number(out.propertyFaultShare),
+    eligibleMedical: Number(out.eligibleMedical),
+    eligibleTransit: Number(out.eligibleTransit),
+    eligibleCaregiver: Number(out.eligibleCaregiver),
+    estimatedCompulsory: Number(out.estimatedCompulsory),
+    compulsoryOffset: Number(out.compulsoryOffset),
+    bodilyAfterCompulsory: Number(out.bodilyAfterCompulsory),
+    prepaid: Number(out.prepaid),
+    netCivilClaim: Number(out.netCivilClaim),
+    overCompulsory: Number(out.overCompulsory),
+    compulsoryDeathCap: Number(out.compulsoryDeathCap),
+    compulsoryCombinedCap: Number(out.compulsoryCombinedCap),
+    isManualOverRefCap: Boolean(out.isManualOverRefCap)
   };
 }
 
 // Rendering
 function renderAll() {
   const calc = computeSettlement();
+  lastCalc = calc;
+  renderLawBanner(calc);
   renderSummary(calc);
   renderFormState();
-  renderLedger(calc);
+  renderLedger();
   renderTerms(calc);
   renderStatement(calc);
+  syncHistoryButtons();
+}
+
+function renderLawBanner(calc) {
+  const banner = el('lawWindowBanner');
+  if (!banner) return;
+  if (calc.evalStatus === 'notApplicable') {
+    banner.hidden = false;
+    banner.textContent = fmtText('lawOutOfWindowNotice', { date: state.meta.accidentDate || calc.evalInfo?.evaluationDate || '' });
+  } else if (calc.reason === 'invalid-term-input') {
+    banner.hidden = false;
+    banner.textContent = fmtText('toastAmountInvalid');
+  } else if (calc.evalStatus === 'historicalReference' || calc.reviewDue) {
+    banner.hidden = false;
+    banner.textContent = fmtText('lawReviewDueNotice', { date: LAW_META.effectiveTo });
+  } else if (calc.isManualOverRefCap) {
+    banner.hidden = false;
+    banner.textContent = fmtText('manualOverCapNote', { cap: fmtNT(calc.compulsoryCombinedCap) });
+  } else {
+    banner.hidden = true;
+    banner.textContent = '';
+  }
 }
 
 function renderSummary(calc) {
-  el('netClaimValue').textContent = fmtNT(calc.netCivilClaim);
-  el('totalDamageValue').textContent = fmtNT(calc.grossDamages);
-  el('faultShareHeading').textContent =
-    fmtText('faultShareLabel') + ' (' + calc.faultPct + '%)';
-  el('faultShareValue').textContent = fmtNT(calc.otherPartyShare);
-  el('compulsoryValue').textContent = fmtNT(calc.compulsoryOffset);
-  el('prepaidValue').textContent = fmtNT(calc.prepaid);
+  if (!calc.valid) {
+    Kit.retractDerivedOutputs([
+      'netClaimValue',
+      'totalDamageValue',
+      'faultShareValue',
+      'compulsoryValue',
+      'prepaidValue'
+    ]);
+    el('faultShareHeading').textContent = fmtText('faultShareLabel') + ' (' + calc.faultPct + '%)';
+  } else {
+    el('netClaimValue').textContent = fmtNT(calc.netCivilClaim);
+    el('totalDamageValue').textContent = fmtNT(calc.grossDamages);
+    el('faultShareHeading').textContent = fmtText('faultShareLabel') + ' (' + calc.faultPct + '%)';
+    el('faultShareValue').textContent = fmtNT(calc.otherPartyShare);
+    el('compulsoryValue').textContent = fmtNT(calc.compulsoryOffset);
+    el('prepaidValue').textContent = fmtNT(calc.prepaid);
+  }
+  const disableActions = !calc.actionsAllowed;
+  for (const id of ['printBtn', 'copySummaryBtn', 'shareBtn']) {
+    const btn = el(id);
+    if (btn) btn.disabled = disableActions;
+  }
 }
 
 function renderFormState() {
@@ -615,7 +1002,9 @@ function renderLedger() {
 
 function renderTerms(calc) {
   el('faultPctRange').value = String(calc.faultPct);
-  el('faultPctInput').value = String(calc.faultPct);
+  if (!termErrors.faultPct && document.activeElement !== el('faultPctInput')) {
+    el('faultPctInput').value = String(calc.faultPct);
+  }
   el('faultSplitDisplay').textContent =
     fmtText('otherFaultPrefix', { pct: calc.faultPct }) + ' · ' +
     fmtText('selfFaultPrefix', { pct: calc.selfPct });
@@ -625,35 +1014,50 @@ function renderTerms(calc) {
     btn.classList.toggle('active', active);
   }
 
-  if (document.activeElement !== el('consolationInput')) {
+  if (!termErrors.consolation && document.activeElement !== el('consolationInput')) {
     el('consolationInput').value = state.consolation ? String(state.consolation) : '';
   }
   el('compulsoryModeSelect').value = state.compulsoryMode;
   el('manualCompulsoryRow').hidden = state.compulsoryMode !== 'manual';
-  if (document.activeElement !== el('manualCompulsoryInput')) {
+  if (!termErrors.manualCompulsory && document.activeElement !== el('manualCompulsoryInput')) {
     el('manualCompulsoryInput').value = state.manualCompulsory ? String(state.manualCompulsory) : '';
   }
-  if (document.activeElement !== el('prepaidInput')) {
+  if (!termErrors.prepaid && document.activeElement !== el('prepaidInput')) {
     el('prepaidInput').value = state.prepaid ? String(state.prepaid) : '';
   }
 
   // Compulsory limit tracker
-  el('capTotalText').textContent = fmtNT(calc.estimatedCompulsory) + ' / 200,000';
-  const pct = Math.min(100, Math.round((calc.estimatedCompulsory / COMPULSORY_TOTAL_CAP) * 100));
-  const fill = el('capTotalFill');
-  fill.style.width = pct + '%';
-  fill.classList.toggle('over', calc.overCompulsory > 0);
-
+  if (calc.valid) {
+    el('capTotalText').textContent = fmtNT(calc.estimatedCompulsory) + ' / 200,000';
+    const pct = Math.min(100, Math.round((calc.estimatedCompulsory / COMPULSORY_TOTAL_CAP) * 100));
+    const fill = el('capTotalFill');
+    fill.style.width = pct + '%';
+    fill.classList.toggle('over', calc.overCompulsory > 0);
+    const capNote = el('capStatusNote');
+    if (calc.overCompulsory > 0) {
+      capNote.textContent = fmtText('capOverNote', { amt: fmtNT(calc.overCompulsory) });
+      capNote.classList.add('warn');
+    } else {
+      capNote.textContent = fmtText('capWithinNote');
+      capNote.classList.remove('warn');
+    }
+  } else {
+    el('capTotalText').textContent = '— / 200,000';
+    el('capTotalFill').style.width = '0%';
+    el('capTotalFill').classList.remove('over');
+    el('capStatusNote').textContent = '';
+    el('capStatusNote').classList.remove('warn');
+  }
   el('capTransitText').textContent = fmtNT(calc.sums.transit) + ' / 20,000';
   el('capCaregiverText').textContent = fmtNT(calc.sums.caregiver) + ' / 36,000';
 
-  const capNote = el('capStatusNote');
-  if (calc.overCompulsory > 0) {
-    capNote.textContent = fmtText('capOverNote', { amt: fmtNT(calc.overCompulsory) });
-    capNote.classList.add('warn');
-  } else {
-    capNote.textContent = fmtText('capWithinNote');
-    capNote.classList.remove('warn');
+  const ruleTextEl = el('lawRulePeriodText');
+  if (ruleTextEl) {
+    if (calc.ruleSetId === 'tw-compulsory-2026-h1') {
+      ruleTextEl.textContent = fmtText('ruleSetH1Badge');
+    } else {
+      ruleTextEl.textContent = fmtText('ruleSetH2Badge');
+    }
   }
 
   // Case meta inputs
@@ -667,7 +1071,7 @@ function renderTerms(calc) {
 function renderStatement(calc) {
   const metaGrid = el('stmtMetaGrid');
   metaGrid.replaceChildren();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = taipeiTodayIso();
   const metaPairs = [
     [fmtText('stmtMetaAccident'), state.meta.accidentDate || '—'],
     [fmtText('stmtMetaClaimant'), state.meta.claimant || '—'],
@@ -694,7 +1098,7 @@ function renderStatement(calc) {
     return (a.date || '').localeCompare(b.date || '');
   });
 
-  if (sorted.length === 0 && calc.consolation === 0) {
+  if (sorted.length === 0 && !state.consolation) {
     const tr = document.createElement('tr');
     const td = document.createElement('td');
     td.colSpan = 4;
@@ -706,43 +1110,49 @@ function renderStatement(calc) {
       const tr = document.createElement('tr');
 
       const tdCat = document.createElement('td');
+      tdCat.className = 'stmt-cell-cat';
       tdCat.textContent = fmtText(CAT_KEYS[item.cat]);
 
       const tdDate = document.createElement('td');
+      tdDate.className = 'stmt-cell-date';
       tdDate.textContent = item.date || '—';
 
       const tdDesc = document.createElement('td');
+      tdDesc.className = 'stmt-cell-desc';
       let detailText = item.desc;
       if (item.cat === 'medical' && item.subtype && item.subtype !== 'general') {
-        detailText += ' [' + fmtText(SUBTYPE_KEYS[item.subtype]) + ']';
+        detailText += ' · ' + fmtText(SUBTYPE_KEYS[item.subtype]);
       }
       if (item.days > 0 && item.rate > 0) {
-        detailText += ' (' + fmtText('daysRateSummary', {
+        detailText += ' · ' + fmtText('daysRateSummary', {
           days: item.days,
           rate: item.rate.toLocaleString('en-US')
-        }) + ')';
+        });
       }
       tdDesc.textContent = detailText;
 
       const tdAmt = document.createElement('td');
-      tdAmt.className = 'num-col';
+      tdAmt.className = 'num-col stmt-cell-amt';
       tdAmt.textContent = item.amount.toLocaleString('en-US');
 
       tr.append(tdCat, tdDate, tdDesc, tdAmt);
       tbody.append(tr);
     }
 
-    if (calc.consolation > 0) {
+    if (state.consolation > 0) {
       const tr = document.createElement('tr');
       const tdCat = document.createElement('td');
+      tdCat.className = 'stmt-cell-cat';
       tdCat.textContent = fmtText('catConsolation');
       const tdDate = document.createElement('td');
+      tdDate.className = 'stmt-cell-date';
       tdDate.textContent = '—';
       const tdDesc = document.createElement('td');
+      tdDesc.className = 'stmt-cell-desc';
       tdDesc.textContent = fmtText('stmtConsolationRow');
       const tdAmt = document.createElement('td');
-      tdAmt.className = 'num-col';
-      tdAmt.textContent = calc.consolation.toLocaleString('en-US');
+      tdAmt.className = 'num-col stmt-cell-amt';
+      tdAmt.textContent = state.consolation.toLocaleString('en-US');
       tr.append(tdCat, tdDate, tdDesc, tdAmt);
       tbody.append(tr);
     }
@@ -750,12 +1160,18 @@ function renderStatement(calc) {
 
   const summaryList = el('stmtSummaryList');
   summaryList.replaceChildren();
-  const rows = [
+  const rows = calc.valid ? [
     [fmtText('stmtSumTotal'), fmtNT(calc.grossDamages), false],
     [fmtText('stmtSumFault', { pct: calc.faultPct }), fmtNT(calc.otherPartyShare), false],
+    [fmtText('stmtSumBodilyShare'), fmtNT(calc.bodilyFaultShare), false],
+    [fmtText('stmtSumPropertyShare'), fmtNT(calc.propertyFaultShare), false],
     [fmtText('stmtSumCompulsory'), '− ' + fmtNT(calc.compulsoryOffset), false],
+    [fmtText('stmtSumBodilyNet'), fmtNT(calc.bodilyAfterCompulsory), false],
     [fmtText('stmtSumPrepaid'), '− ' + fmtNT(calc.prepaid), false],
     [fmtText('stmtSumNet'), fmtNT(calc.netCivilClaim), true]
+  ] : [
+    [fmtText('stmtSumTotal'), '—', false],
+    [fmtText('stmtSumNet'), '—', true]
   ];
   for (const [label, val, isTotal] of rows) {
     const row = document.createElement('div');
@@ -813,29 +1229,48 @@ function startEdit(id) {
 
 function submitEntry() {
   const desc = el('itemDesc').value.trim().slice(0, 80);
-  const amount = clampNonNeg(el('itemAmount').value, 0);
-  if (!desc || amount <= 0) {
+  const amtCheck = el('itemAmount').validity?.badInput
+    ? { ok: false }
+    : parseStrictWholeTwd(el('itemAmount').value);
+  if (!desc || !amtCheck.ok || !amtCheck.value || amtCheck.value <= 0) {
     showToast(fmtText('toastValidation'));
     if (!desc) el('itemDesc').focus();
     else el('itemAmount').focus();
     return;
   }
   const dateRaw = el('itemDate').value;
-  const date = /^\d{4}-\d{2}-\d{2}$/.test(dateRaw) ? dateRaw : '';
+  const date = dateRaw && Kit.parseStrictIsoDate(dateRaw).status === 'ok' ? dateRaw : '';
   const useDays = el('useDaysRateCheck').checked;
-  const days = useDays && Number(el('itemDays').value) > 0 ? Math.min(3650, Number(el('itemDays').value)) : 0;
-  const rate = useDays ? clampNonNeg(el('itemRate').value, 0) : 0;
+  const daysNum = useDays ? Number(el('itemDays').value) : 0;
+  const days = useDays && Number.isFinite(daysNum) && daysNum > 0
+    ? Math.min(3650, Math.round(daysNum * 10) / 10)
+    : 0;
+  const rateCheck = useDays ? parseStrictWholeTwd(el('itemRate').value) : { ok: true, value: 0 };
+  const rate = useDays && rateCheck.ok ? rateCheck.value : 0;
   const subtype = selectedCat === 'medical' ? el('medicalSubtype').value : 'general';
 
   const original = editingOriginal;
-  const item = { id: editingId || makeId(), cat: selectedCat, subtype, desc, date, amount, days, rate };
+  let itemId = editingId;
+  if (!itemId) {
+    const added = gridModel.addRow({
+      cat: selectedCat,
+      subtype,
+      desc,
+      date,
+      days: String(days),
+      rate: String(rate),
+      amount: String(amtCheck.value)
+    });
+    itemId = added.ok ? added.row.id : makeId();
+  }
+  const item = { id: itemId, cat: selectedCat, subtype, desc, date, amount: amtCheck.value, days, rate };
   const submit = el('addItemBtn');
   if (submit.disabled) return;
   submit.disabled = true;
   commitChange(next => {
     const idx = next.entries.findIndex(e => e.id === item.id);
     if (original) {
-      if (!sameValue(next.entries[idx], original)) return false;
+      if (idx === -1 || !sameValue(next.entries[idx], original)) return false;
       next.entries[idx] = item;
     } else {
       if (idx !== -1) return false;
@@ -845,7 +1280,7 @@ function submitEntry() {
   }, () => {
     resetForm();
     showToast(fmtText(original ? 'toastUpdated' : 'toastAdded'));
-  }).finally(() => { submit.disabled = false; });
+  }, { historyLabel: original ? 'edit-entry' : 'add-entry' }).finally(() => { submit.disabled = false; });
 }
 
 function deleteEntry(id) {
@@ -854,7 +1289,7 @@ function deleteEntry(id) {
   let idx, clearId;
   commitChange(next => {
     idx = next.entries.findIndex(e => e.id === id);
-    if (!sameValue(next.entries[idx], removed)) return false;
+    if (idx === -1 || !sameValue(next.entries[idx], removed)) return false;
     clearId = next.clearId;
     next.entries.splice(idx, 1);
     return true;
@@ -865,9 +1300,9 @@ function deleteEntry(id) {
         if (next.clearId !== clearId || next.entries.some(e => e.id === id)) return false;
         next.entries.splice(Math.min(idx, next.entries.length), 0, removed);
         return true;
-      }, () => showToast(fmtText('toastUndone')))
+      }, () => showToast(fmtText('toastUndone')), { historyLabel: 'undo-delete' })
     });
-  });
+  }, { historyLabel: 'delete-entry' });
 }
 
 function clearAllEntries() {
@@ -886,17 +1321,58 @@ function clearAllEntries() {
         if (next.clearId !== clearId) return false;
         next.entries.push(...snapshot);
         return true;
-      }, () => showToast(fmtText('toastUndone')))
+      }, () => showToast(fmtText('toastUndone')), { historyLabel: 'undo-clear' })
     });
-  });
+  }, { historyLabel: 'clear-all' });
+}
+
+function applyBatchPaste() {
+  const input = el('batchPasteInput');
+  if (!input) return;
+  const text = input.value;
+  syncGridFromState();
+  const prevLen = gridModel.getRows().length;
+  const res = gridModel.pasteTsv(text, { startRow: prevLen, startCol: 0 });
+  if (!res.ok) {
+    showToast(fmtText('toastPasteErr', { row: (res.row ?? 0) + 1, reason: res.reason || 'invalid' }), { durationMs: 4000 });
+    return;
+  }
+  const appended = fromGridRows(res.rows.slice(prevLen));
+  commitChange(next => {
+    for (const r of appended) {
+      if (next.entries.some(e => e.id === r.id)) return false;
+    }
+    next.entries.unshift(...appended.reverse());
+    return true;
+  }, () => {
+    input.value = '';
+    el('batchPasteDetails').open = false;
+    showToast(fmtText('toastPasteOk', { n: res.pastedRows }));
+  }, { historyLabel: 'batch-paste' });
+}
+
+function applyHistoryStep(direction) {
+  const target = direction === 'undo' ? historyStack.undo() : historyStack.redo();
+  if (!target) return;
+  commitChange(next => {
+    Object.assign(next, target, { clearId: makeId() });
+    return true;
+  }, () => {
+    resetForm();
+    showToast(fmtText(direction === 'undo' ? 'toastUndone' : 'btnRedoStep'));
+  }, { recordHistory: false });
 }
 
 function loadSampleCase() {
   const prevSnapshot = JSON.parse(JSON.stringify(state));
-  const today = new Date();
+  const todayIso = taipeiTodayIso();
+  const todayParsed = Kit.parseStrictIsoDate(todayIso);
+  const baseDayIndex = todayParsed.status === 'ok' && todayIso >= '2026-01-22' && todayIso <= '2026-12-31'
+    ? todayParsed.value.dayIndex
+    : Kit.parseStrictIsoDate('2026-12-20').value.dayIndex;
   const isoDaysAgo = d => {
-    const dt = new Date(today.getTime() - d * 86400000);
-    return dt.toISOString().slice(0, 10);
+    const ms = (baseDayIndex - d) * 86400000;
+    return new Date(ms).toISOString().slice(0, 10);
   };
   const sampleEntries = currentLang === 'zh-TW' ? [
     { id: makeId(), cat: 'medical', subtype: 'emergency', desc: '救護車與急診診療處置費', date: isoDaysAgo(21), amount: 4200, days: 0, rate: 0 },
@@ -940,20 +1416,22 @@ function loadSampleCase() {
     Object.assign(next, sample);
     return true;
   }, () => {
+    termErrors = { consolation: false, manualCompulsory: false, prepaid: false, faultPct: false };
     resetForm();
     showToast(fmtText('toastSampleLoaded'), {
       onUndo: () => commitChange(next => {
         if (!sameValue(next, sample)) return false;
         Object.assign(next, prevSnapshot, { clearId: makeId() });
         return true;
-      }, () => showToast(fmtText('toastUndone')))
+      }, () => showToast(fmtText('toastUndone')), { historyLabel: 'undo-sample' })
     });
-  });
+  }, { historyLabel: 'load-sample' });
 }
 
-// Plain-text summary builder (for Copy & R102 Share)
+// Plain-text summary builder (Zero URL params, privacy-preserving R053 share)
 function buildPlainSummary() {
   const calc = computeSettlement();
+  if (!calc.valid) return '';
   const lines = [
     fmtText('stmtTitle'),
     '[' + fmtText('regionTag') + ']',
@@ -977,38 +1455,16 @@ function buildPlainSummary() {
     '',
     fmtText('stmtSumTotal') + ': ' + fmtNT(calc.grossDamages),
     fmtText('stmtSumFault', { pct: calc.faultPct }) + ': ' + fmtNT(calc.otherPartyShare),
+    fmtText('stmtSumBodilyShare') + ': ' + fmtNT(calc.bodilyFaultShare),
+    fmtText('stmtSumPropertyShare') + ': ' + fmtNT(calc.propertyFaultShare),
     fmtText('stmtSumCompulsory') + ': -' + fmtNT(calc.compulsoryOffset),
+    fmtText('stmtSumBodilyNet') + ': ' + fmtNT(calc.bodilyAfterCompulsory),
     fmtText('stmtSumPrepaid') + ': -' + fmtNT(calc.prepaid),
     fmtText('stmtSumNet') + ': ' + fmtNT(calc.netCivilClaim),
     '',
     fmtText('disclaimerShort')
   );
   return lines.join('\n');
-}
-
-async function copyTextFallback(text) {
-  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch {
-      // Fall through to legacy selection copy.
-    }
-  }
-  try {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.setAttribute('readonly', '');
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.append(ta);
-    ta.select();
-    const ok = document.execCommand('copy');
-    ta.remove();
-    return ok;
-  } catch {
-    return false;
-  }
 }
 
 // Wire controls
@@ -1031,7 +1487,9 @@ function syncDaysRateAmount() {
   const d = Number(el('itemDays').value);
   const r = Number(el('itemRate').value);
   if (Number.isFinite(d) && d > 0 && Number.isFinite(r) && r >= 0) {
-    el('itemAmount').value = String(Math.round(d * r));
+    const dTenths = BigInt(Math.round(d * 10));
+    const rBig = BigInt(Math.round(r));
+    el('itemAmount').value = Kit.divRoundBigInt(dTenths * rBig, 10n, 'HALF_UP').toString();
   }
 }
 
@@ -1060,56 +1518,77 @@ el('itemDesc').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); s
 el('itemAmount').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); submitEntry(); } };
 
 el('loadSampleBtn').onclick = loadSampleCase;
-el('sampleActionBtn').onclick = loadSampleCase;
+if (el('quickSampleBtn')) el('quickSampleBtn').onclick = loadSampleCase;
 el('clearAllBtn').onclick = clearAllEntries;
+if (el('applyBatchPasteBtn')) el('applyBatchPasteBtn').onclick = applyBatchPaste;
+if (el('undoStepBtn')) el('undoStepBtn').onclick = () => applyHistoryStep('undo');
+if (el('redoStepBtn')) el('redoStepBtn').onclick = () => applyHistoryStep('redo');
+if (el('copyFallbackCloseBtn')) {
+  el('copyFallbackCloseBtn').onclick = () => Kit.clearCopyFallback(el('copyFallbackBox'), el('copyFallbackText'));
+}
 
-function updateFault(val) {
-  saveField('faultPct', clampInt(val, 0, 100, 70));
+function updateFault(val, mergeKey = null) {
+  termErrors.faultPct = false;
+  saveField('faultPct', clampInt(val, 0, 100, 70), false, mergeKey);
   renderAll();
 }
 
-el('faultPctRange').oninput = e => updateFault(e.target.value);
+el('faultPctRange').oninput = e => updateFault(e.target.value, 'fault-range');
 el('faultPctInput').oninput = e => {
-  if (e.target.value === '') return;
-  updateFault(e.target.value);
+  if (e.target.validity?.badInput || e.target.value === '') {
+    termErrors.faultPct = e.target.validity?.badInput || e.target.value === '';
+    renderAll();
+    return;
+  }
+  const p = Kit.parseStrictInputNumber(e.target.value, { digits: 0, allowGrouping: false, signed: false, min: 0n, max: 100n });
+  if (p.status !== 'ok') {
+    termErrors.faultPct = true;
+    renderAll();
+    return;
+  }
+  termErrors.faultPct = false;
+  updateFault(Number(p.value), 'fault-input');
 };
 
 for (const btn of document.querySelectorAll('.preset-btn')) {
   btn.onclick = () => updateFault(btn.dataset.pct);
 }
 
-el('consolationInput').oninput = e => {
-  saveField('consolation', clampNonNeg(e.target.value, 0));
-  const calc = computeSettlement();
-  renderSummary(calc);
-  renderStatement(calc);
-};
+function bindStrictAmountTerm(inputId, key) {
+  const input = el(inputId);
+  if (!input) return;
+  input.oninput = e => {
+    if (e.target.validity?.badInput) {
+      termErrors[key] = true;
+      renderAll();
+      return;
+    }
+    const p = parseStrictWholeTwd(e.target.value);
+    if (!p.ok) {
+      termErrors[key] = true;
+      renderAll();
+      return;
+    }
+    termErrors[key] = false;
+    saveField(key, p.value, false, 'term-' + key);
+    renderAll();
+  };
+}
+bindStrictAmountTerm('consolationInput', 'consolation');
+bindStrictAmountTerm('manualCompulsoryInput', 'manualCompulsory');
+bindStrictAmountTerm('prepaidInput', 'prepaid');
 
 el('compulsoryModeSelect').onchange = e => {
   saveField('compulsoryMode', e.target.value === 'manual' ? 'manual' : 'auto');
   renderAll();
 };
 
-el('manualCompulsoryInput').oninput = e => {
-  saveField('manualCompulsory', clampNonNeg(e.target.value, 0));
-  const calc = computeSettlement();
-  renderSummary(calc);
-  renderStatement(calc);
-};
-
-el('prepaidInput').oninput = e => {
-  saveField('prepaid', clampNonNeg(e.target.value, 0));
-  const calc = computeSettlement();
-  renderSummary(calc);
-  renderStatement(calc);
-};
-
 function bindMetaInput(id, key) {
   const input = el(id);
   if (!input) return;
   input.oninput = () => {
-    saveField(key, input.value, true);
-    renderStatement(computeSettlement());
+    saveField(key, input.value, true, 'meta-' + key);
+    renderAll();
   };
 }
 bindMetaInput('accidentDate', 'accidentDate');
@@ -1134,17 +1613,34 @@ el('tabLedgerBtn').onclick = () => setActiveView('ledger');
 el('tabStatementBtn').onclick = () => setActiveView('statement');
 
 el('printBtn').onclick = () => {
-  renderStatement(computeSettlement());
-  window.print();
+  const calc = computeSettlement();
+  const res = Kit.triggerGuardedPrint(calc.rawResult, () => {
+    renderStatement(calc);
+  });
+  if (!res.ok) showToast(fmtText('toastRetracted'));
 };
 
 el('copySummaryBtn').onclick = async () => {
-  const ok = await copyTextFallback(buildPlainSummary());
-  if (ok) showToast(fmtText('toastCopied'));
+  const text = buildPlainSummary();
+  if (!text) {
+    showToast(fmtText('toastRetracted'));
+    return;
+  }
+  const capturedRev = copyRevision;
+  const res = await Kit.copyTextWithFallback(text, {
+    fallbackContainer: el('copyFallbackBox'),
+    fallbackTextarea: el('copyFallbackText'),
+    isCurrentRevision: () => copyRevision === capturedRev
+  });
+  if (res.ok) showToast(fmtText('toastCopied'));
 };
 
 el('shareBtn').onclick = async () => {
   const text = buildPlainSummary();
+  if (!text) {
+    showToast(fmtText('toastRetracted'));
+    return;
+  }
   if (typeof navigator.share === 'function') {
     try {
       await navigator.share({ title: fmtText('stmtTitle'), text });
@@ -1154,8 +1650,13 @@ el('shareBtn').onclick = async () => {
       if (err && err.name === 'AbortError') return;
     }
   }
-  const ok = await copyTextFallback(text);
-  if (ok) showToast(fmtText('toastCopied'));
+  const capturedRev = copyRevision;
+  const res = await Kit.copyTextWithFallback(text, {
+    fallbackContainer: el('copyFallbackBox'),
+    fallbackTextarea: el('copyFallbackText'),
+    isCurrentRevision: () => copyRevision === capturedRev
+  });
+  if (res.ok) showToast(fmtText('toastCopied'));
 };
 
 // Initial render

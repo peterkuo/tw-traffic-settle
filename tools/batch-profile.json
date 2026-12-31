@@ -1,0 +1,69 @@
+{
+  "version": "1.0.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "TW-AMOUNT-001: Whole non-negative TWD up to 999,999,999 rejecting decimals, negatives, and malformed separators",
+      "regional": true
+    },
+    "faultPctField": {
+      "kind": "field",
+      "basis": "TW-FIELD-FAULT-001: Invalid fault percentage retracts netCivilClaim and recovers cleanly",
+      "regional": true
+    },
+    "consolationField": {
+      "kind": "field",
+      "basis": "TW-FIELD-CONSOLATION-001: Invalid consolation retracts netCivilClaim and recovers cleanly",
+      "regional": true
+    },
+    "wardEligibleCrossField": {
+      "kind": "field",
+      "basis": "TW-FIELD-WARD-001: Eligible ward amount exceeding logged ward receipt total is rejected",
+      "regional": true
+    },
+    "compulsoryTotalCapBoundary": {
+      "kind": "boundary",
+      "basis": "TW-BND-TOTALCAP-001: Benefit Standards Art. 2 total injury medical cap NT$200,000",
+      "regional": true
+    },
+    "transitCapBoundary": {
+      "kind": "boundary",
+      "basis": "TW-BND-TRANSIT-001: Benefit Standards Art. 2 transit cap NT$20,000",
+      "regional": true
+    },
+    "caregiverCapBoundary": {
+      "kind": "boundary",
+      "basis": "TW-BND-CAREGIVER-001: Benefit Standards Art. 2 caregiver cap 30d * NT$1,200 = NT$36,000",
+      "regional": true
+    },
+    "deathCapDateSwitchBoundary": {
+      "kind": "boundary",
+      "basis": "TW-BND-20260701-001: Death / Grade-1 disability cap switches NT$2M -> NT$3M on accident date 2026-07-01",
+      "regional": true
+    },
+    "faultHalfTwdRoundingBoundary": {
+      "kind": "boundary",
+      "basis": "TW-BND-HALFUP-001: Exact half-TWD civil fault rounding (1,005 * 70% = 703.5 -> 704)",
+      "regional": true
+    }
+  }
+}

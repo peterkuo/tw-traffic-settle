@@ -1,0 +1,316 @@
+{
+  "schemaVersion": 1,
+  "status": "confirmed",
+  "device": "general",
+  "checkedVersion": "v004",
+  "sources": [
+    {
+      "id": "devices",
+      "kind": "approved",
+      "source": "webapp-kit/design.md",
+      "section": "適用範圍與裝置優先順序",
+      "scope": "一般全裝置工具的共同起點",
+      "reason": "依實際用途確認輸入與支援範圍",
+      "version": "R219 r3"
+    },
+    {
+      "id": "project",
+      "kind": "approved",
+      "source": "docs/KNOWLEDGE.md",
+      "section": "第一層：願景、憲法與真人原話",
+      "scope": "台灣整元單據、條件與 A4 調解表",
+      "reason": "本機持久保存，zh-TW 與 en，零上傳",
+      "version": "2026-12-26"
+    },
+    {
+      "id": "install",
+      "kind": "approved",
+      "source": "docs/HANDOFF.md",
+      "section": "已測項目與結果、已知限制與下一步",
+      "scope": "主畫面、列印 PDF",
+      "reason": "手機實際觸控與作業系統列印需實機",
+      "version": "v002"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "ledger",
+      "name": "新增、編輯、刪除與復原單據，雙頁重開核對整元明細",
+      "sources": [
+        "devices",
+        "project"
+      ],
+      "environments": [
+        {
+          "id": "phone",
+          "level": "primary",
+          "mobile": true,
+          "inputs": [
+            "touch"
+          ],
+          "hardware": [],
+          "orientation": "portrait",
+          "css": {
+            "min": [
+              320,
+              568
+            ],
+            "sample": [
+              390,
+              844
+            ],
+            "max": [
+              1024,
+              1366
+            ]
+          },
+          "dpr": [
+            1
+          ],
+          "minimum": "可觸控並讀到結果",
+          "fallback": "保留可讀內容及可用操作",
+          "reason": "行動直向操作"
+        },
+        {
+          "id": "landscape",
+          "level": "primary",
+          "mobile": true,
+          "inputs": [
+            "touch"
+          ],
+          "hardware": [],
+          "orientation": "landscape",
+          "css": {
+            "min": [
+              568,
+              320
+            ],
+            "sample": [
+              844,
+              390
+            ],
+            "max": [
+              1366,
+              1024
+            ]
+          },
+          "dpr": [
+            1
+          ],
+          "minimum": "可觸控並讀到結果",
+          "fallback": "保留可讀內容及可用操作",
+          "reason": "旋轉後仍可完成操作"
+        },
+        {
+          "id": "desktop",
+          "level": "primary",
+          "mobile": false,
+          "inputs": [
+            "mouse",
+            "keyboard"
+          ],
+          "hardware": [],
+          "orientation": "any",
+          "css": {
+            "min": [
+              640,
+              480
+            ],
+            "sample": [
+              1280,
+              800
+            ],
+            "max": [
+              3840,
+              2160
+            ]
+          },
+          "dpr": [
+            1
+          ],
+          "minimum": "可用滑鼠或鍵盤操作",
+          "fallback": "保留可讀內容及可用操作",
+          "reason": "桌面與分割視窗"
+        }
+      ]
+    },
+    {
+      "id": "statement",
+      "name": "核對理賠條件、摘要與 A4 明細一致",
+      "sources": [
+        "devices",
+        "project"
+      ],
+      "environments": [
+        {
+          "id": "phone",
+          "level": "primary",
+          "mobile": true,
+          "inputs": [
+            "touch"
+          ],
+          "hardware": [],
+          "orientation": "portrait",
+          "css": {
+            "min": [
+              320,
+              568
+            ],
+            "sample": [
+              390,
+              844
+            ],
+            "max": [
+              1024,
+              1366
+            ]
+          },
+          "dpr": [
+            1
+          ],
+          "minimum": "可觸控並讀到結果",
+          "fallback": "保留可讀內容及可用操作",
+          "reason": "行動直向操作"
+        },
+        {
+          "id": "landscape",
+          "level": "primary",
+          "mobile": true,
+          "inputs": [
+            "touch"
+          ],
+          "hardware": [],
+          "orientation": "landscape",
+          "css": {
+            "min": [
+              568,
+              320
+            ],
+            "sample": [
+              844,
+              390
+            ],
+            "max": [
+              1366,
+              1024
+            ]
+          },
+          "dpr": [
+            1
+          ],
+          "minimum": "可觸控並讀到結果",
+          "fallback": "保留可讀內容及可用操作",
+          "reason": "旋轉後仍可完成操作"
+        },
+        {
+          "id": "desktop",
+          "level": "primary",
+          "mobile": false,
+          "inputs": [
+            "mouse",
+            "keyboard"
+          ],
+          "hardware": [],
+          "orientation": "any",
+          "css": {
+            "min": [
+              640,
+              480
+            ],
+            "sample": [
+              1280,
+              800
+            ],
+            "max": [
+              3840,
+              2160
+            ]
+          },
+          "dpr": [
+            1
+          ],
+          "minimum": "可用滑鼠或鍵盤操作",
+          "fallback": "保留可讀內容及可用操作",
+          "reason": "桌面與分割視窗"
+        }
+      ]
+    },
+    {
+      "id": "install",
+      "name": "主畫面觸控重開及手機列印 PDF",
+      "sources": [
+        "devices",
+        "project",
+        "install"
+      ],
+      "environments": [
+        {
+          "id": "phone",
+          "level": "primary",
+          "mobile": true,
+          "inputs": [
+            "touch"
+          ],
+          "hardware": [
+            "installed",
+            "print"
+          ],
+          "orientation": "portrait",
+          "css": {
+            "min": [
+              320,
+              568
+            ],
+            "sample": [
+              390,
+              844
+            ],
+            "max": [
+              1024,
+              1366
+            ]
+          },
+          "dpr": [
+            1
+          ],
+          "minimum": "以實機主畫面輸入單據並核對系統列印",
+          "fallback": "保留可讀內容及可用操作",
+          "reason": "原交接保留實機條件"
+        },
+        {
+          "id": "landscape",
+          "level": "primary",
+          "mobile": true,
+          "inputs": [
+            "touch"
+          ],
+          "hardware": [
+            "installed",
+            "print"
+          ],
+          "orientation": "landscape",
+          "css": {
+            "min": [
+              568,
+              320
+            ],
+            "sample": [
+              844,
+              390
+            ],
+            "max": [
+              1366,
+              1024
+            ]
+          },
+          "dpr": [
+            1
+          ],
+          "minimum": "以實機主畫面輸入單據並核對系統列印",
+          "fallback": "保留可讀內容及可用操作",
+          "reason": "原交接保留實機條件"
+        }
+      ]
+    }
+  ]
+}

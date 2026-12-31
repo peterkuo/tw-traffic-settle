@@ -1,0 +1,663 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "tw-traffic-settle",
+  "cases": [
+    {
+      "id": "TW-CASE-1-FAULT-FIRST-COMPULSORY-LAST",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "tw-compulsory-2026-h2",
+      "evaluationDate": "2026-08-15",
+      "sourceRefs": [
+        "S1: Civil Code Art. 217",
+        "S2: Compulsory Act Art. 32",
+        "S6: Supreme Court 104台上1743 / 106台上825",
+        "LAW-SPEC Section 4 Case 1"
+      ],
+      "input": {
+        "medicalGeneral": "1000000",
+        "faultPct": "70",
+        "compulsoryMode": "manual",
+        "manualCompulsory": "200000",
+        "prepaid": "0"
+      },
+      "expected": {
+        "grossDamages": "1000000",
+        "otherPartyShare": "700000",
+        "selfPartyShare": "300000",
+        "bodilyFaultShare": "700000",
+        "propertyFaultShare": "0",
+        "compulsoryOffset": "200000",
+        "netCivilClaim": "500000"
+      },
+      "derivation": [
+        "Apply Art. 217 contributory negligence first: 1,000,000 * 70 / 100 = 700,000 TWD",
+        "Apply Art. 32 compulsory insurance final full deduction: max(0, 700,000 - 200,000) = 500,000 TWD"
+      ]
+    },
+    {
+      "id": "TW-CASE-2-DEATH-2026H1-2M-CAP",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "tw-compulsory-2026-h1",
+      "evaluationDate": "2026-06-30",
+      "sourceRefs": [
+        "S3: Benefit Standards Art. 6 (pre-2026-07-01)",
+        "S4: 金管保產字第11504520061號",
+        "S6: Supreme Court 104台上1743",
+        "LAW-SPEC Section 4 Case 2"
+      ],
+      "input": {
+        "medicalGeneral": "4000000",
+        "faultPct": "70",
+        "compulsoryMode": "manual",
+        "manualCompulsory": "2000000",
+        "prepaid": "0"
+      },
+      "expected": {
+        "grossDamages": "4000000",
+        "otherPartyShare": "2800000",
+        "compulsoryDeathCap": "2000000",
+        "compulsoryCombinedCap": "2200000",
+        "isManualOverRefCap": false,
+        "netCivilClaim": "800000"
+      },
+      "derivation": [
+        "Accident date 2026-06-30 selects tw-compulsory-2026-h1 (death cap NT$2,000,000)",
+        "4,000,000 * 70 / 100 = 2,800,000; 2,800,000 - 2,000,000 = 800,000 TWD"
+      ]
+    },
+    {
+      "id": "TW-CASE-3-DEATH-2026H2-3M-CAP",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "tw-compulsory-2026-h2",
+      "evaluationDate": "2026-07-01",
+      "sourceRefs": [
+        "S4: 金管保產字第11504520061號 / 交運字第11500129251號 (eff. 2026-07-01)",
+        "S3: Benefit Standards Art. 6, 7, 9",
+        "LAW-SPEC Section 4 Case 3"
+      ],
+      "input": {
+        "medicalGeneral": "5000000",
+        "faultPct": "80",
+        "compulsoryMode": "manual",
+        "manualCompulsory": "3000000",
+        "prepaid": "0"
+      },
+      "expected": {
+        "grossDamages": "5000000",
+        "otherPartyShare": "4000000",
+        "compulsoryDeathCap": "3000000",
+        "compulsoryCombinedCap": "3200000",
+        "isManualOverRefCap": false,
+        "netCivilClaim": "1000000"
+      },
+      "derivation": [
+        "Accident date 2026-07-01 selects tw-compulsory-2026-h2 (death cap NT$3,000,000, combined NT$3,200,000)",
+        "5,000,000 * 80 / 100 = 4,000,000; 4,000,000 - 3,000,000 = 1,000,000 TWD"
+      ]
+    },
+    {
+      "id": "TW-CASE-4-COMPULSORY-EXCEEDS-SHARE",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "tw-compulsory-2026-h2",
+      "evaluationDate": "2026-09-01",
+      "sourceRefs": [
+        "S2: Compulsory Act Art. 32",
+        "S6: Supreme Court 106台上825",
+        "LAW-SPEC Section 4 Case 4"
+      ],
+      "input": {
+        "medicalGeneral": "200000",
+        "faultPct": "50",
+        "compulsoryMode": "manual",
+        "manualCompulsory": "150000",
+        "prepaid": "0"
+      },
+      "expected": {
+        "otherPartyShare": "100000",
+        "bodilyAfterCompulsory": "0",
+        "netCivilClaim": "0"
+      },
+      "derivation": [
+        "200,000 * 50 / 100 = 100,000",
+        "max(0, 100,000 - 150,000) = 0 TWD (never negative)"
+      ]
+    },
+    {
+      "id": "TW-CASE-5-FULL-FAULT-ZERO-VICTIM",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "tw-compulsory-2026-h2",
+      "evaluationDate": "2026-09-10",
+      "sourceRefs": [
+        "S2: Compulsory Act Art. 32",
+        "LAW-SPEC Section 4 Case 5"
+      ],
+      "input": {
+        "medicalGeneral": "500000",
+        "faultPct": "100",
+        "compulsoryMode": "manual",
+        "manualCompulsory": "100000",
+        "prepaid": "0"
+      },
+      "expected": {
+        "otherPartyShare": "500000",
+        "selfPartyShare": "0",
+        "netCivilClaim": "400000"
+      },
+      "derivation": [
+        "100% other-party fault -> otherPartyShare = 500,000",
+        "500,000 - 100,000 = 400,000 TWD"
+      ]
+    },
+    {
+      "id": "TW-CASE-6-ART2-SUBCAPS-AUTO-MODE",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "tw-compulsory-2026-h2",
+      "evaluationDate": "2026-12-01",
+      "sourceRefs": [
+        "S3: Benefit Standards Art. 2",
+        "S6: Supreme Court 104台上1743 / 94台上1403",
+        "LAW-SPEC Section 4 Case 6"
+      ],
+      "input": {
+        "medicalGeneral": "180000",
+        "medicalWardTotal": "6000",
+        "medicalWardEligible": "4500",
+        "medicalMealTotal": "0",
+        "medicalMealEligible": "0",
+        "transitTotal": "25000",
+        "caregiverTotal": "40000",
+        "caregiverEligibleRaw": "24000",
+        "wagesTotal": "20000",
+        "propertyTotal": "15000",
+        "consolation": "50000",
+        "faultPct": "70",
+        "compulsoryMode": "auto",
+        "manualCompulsory": "0",
+        "prepaid": "10000"
+      },
+      "expected": {
+        "eligibleMedical": "184500",
+        "eligibleTransit": "20000",
+        "eligibleCaregiver": "24000",
+        "estimatedCompulsory": "200000",
+        "overCompulsory": "51000",
+        "grossDamages": "336000",
+        "bodilyGross": "321000",
+        "propertyGross": "15000",
+        "otherPartyShare": "235200",
+        "bodilyFaultShare": "224700",
+        "propertyFaultShare": "10500",
+        "bodilyAfterCompulsory": "24700",
+        "netCivilClaim": "25200"
+      },
+      "derivation": [
+        "eligibleMedical = 180,000 + min(6,000, 3*1,500) = 184,500; eligibleTransit = min(25,000, 20,000) = 20,000; eligibleCaregiver = min(40,000, 20*1,200) = 24,000",
+        "Raw eligible pool = 228,500 capped at NT$200,000; total raw medical+transit+caregiver = 251,000 -> overCompulsory = 51,000",
+        "bodilyGross = 186,000+25,000+40,000+20,000+50,000 = 321,000; propertyGross = 15,000; grossDamages = 336,000",
+        "otherPartyShare = 336,000 * 70 / 100 = 235,200 (bodily 224,700 + property 10,500 exact)",
+        "bodilyAfterCompulsory = 224,700 - 200,000 = 24,700; netCivilClaim = max(0, 24,700 + 10,500 - 10,000) = 25,200 TWD"
+      ]
+    },
+    {
+      "id": "TW-CASE-7-HALF-TWD-ROUNDING-1005",
+      "kind": "rounding-edge",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "tw-compulsory-2026-h2",
+      "evaluationDate": "2026-10-01",
+      "sourceRefs": [
+        "S6: High Court 109上易1077 / New Taipei District Court 113簡上272 (HALF_UP whole TWD)",
+        "LAW-SPEC Section 4 Case 7"
+      ],
+      "input": {
+        "medicalGeneral": "1005",
+        "faultPct": "70",
+        "compulsoryMode": "manual",
+        "manualCompulsory": "0",
+        "prepaid": "0"
+      },
+      "expected": {
+        "otherPartyShare": "704",
+        "selfPartyShare": "301",
+        "netCivilClaim": "704"
+      },
+      "derivation": [
+        "1,005 * 70 / 100 = 703.5 -> HALF_UP to 704 TWD",
+        "selfPartyShare = 1,005 - 704 = 301 TWD (exact conservation: 704 + 301 = 1,005)"
+      ]
+    },
+    {
+      "id": "TW-CASE-8-PROPERTY-NON-OFFSET-ART27",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "tw-compulsory-2026-h2",
+      "evaluationDate": "2026-11-01",
+      "sourceRefs": [
+        "S2: Compulsory Act Art. 32",
+        "S6: Compulsory Act Art. 27 (bodily injury/death only, excl. property)",
+        "LAW-SPEC Section 4 Case 8"
+      ],
+      "input": {
+        "medicalGeneral": "100000",
+        "propertyTotal": "50000",
+        "faultPct": "30",
+        "compulsoryMode": "manual",
+        "manualCompulsory": "100000",
+        "prepaid": "0"
+      },
+      "expected": {
+        "grossDamages": "150000",
+        "otherPartyShare": "45000",
+        "bodilyFaultShare": "30000",
+        "propertyFaultShare": "15000",
+        "bodilyAfterCompulsory": "0",
+        "netCivilClaim": "15000"
+      },
+      "derivation": [
+        "grossDamages = 100,000 bodily + 50,000 property = 150,000; otherPartyShare = 45,000 (bodily 30,000 + property 15,000)",
+        "Compulsory payout 100,000 offsets bodily share only: max(0, 30,000 - 100,000) = 0",
+        "Property share 15,000 remains intact: netCivilClaim = 0 + 15,000 = 15,000 TWD"
+      ]
+    },
+    {
+      "id": "TW-CASE-9-ZERO-GROSS-SAFE",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "tw-compulsory-2026-h2",
+      "evaluationDate": "2026-12-01",
+      "sourceRefs": [
+        "S1: Civil Code Art. 217",
+        "S2: Compulsory Act Art. 32"
+      ],
+      "input": {
+        "medicalGeneral": "0",
+        "propertyTotal": "0",
+        "faultPct": "70",
+        "compulsoryMode": "auto",
+        "manualCompulsory": "0",
+        "prepaid": "0"
+      },
+      "expected": {
+        "grossDamages": "0",
+        "otherPartyShare": "0",
+        "bodilyFaultShare": "0",
+        "propertyFaultShare": "0",
+        "netCivilClaim": "0"
+      },
+      "derivation": [
+        "Empty claim returns exact zero without division-by-zero in allocation"
+      ]
+    },
+    {
+      "id": "TW-CASE-10-INTEGER-CONSERVATION-TIEBREAK",
+      "kind": "rounding-edge",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "tw-compulsory-2026-h2",
+      "evaluationDate": "2026-12-01",
+      "sourceRefs": [
+        "S6: High Court 109上易1077",
+        "P08 Largest Remainder Conservation"
+      ],
+      "input": {
+        "medicalGeneral": "1",
+        "propertyTotal": "1",
+        "faultPct": "50",
+        "compulsoryMode": "auto",
+        "manualCompulsory": "0",
+        "prepaid": "0"
+      },
+      "expected": {
+        "grossDamages": "2",
+        "otherPartyShare": "1",
+        "selfPartyShare": "1",
+        "bodilyFaultShare": "1",
+        "propertyFaultShare": "0",
+        "estimatedCompulsory": "1",
+        "bodilyAfterCompulsory": "0",
+        "netCivilClaim": "0"
+      },
+      "derivation": [
+        "gross = 2, otherPartyShare = 1; exact largest-remainder tie (rem 1 vs 1) assigns 1 to bodily ('bodily' < 'property') and 0 to property -> 1 + 0 = 1 conserved",
+        "auto estimatedCompulsory = 1 (medicalGeneral = 1) -> max(0, 1 - 1) + 0 = 0"
+      ]
+    }
+  ],
+  "r230Probes": {
+    "amount": {
+      "basis": "TW-AMOUNT-001: Whole non-negative TWD up to 999,999,999 rejecting decimals, negatives, and malformed separators",
+      "digits": 0,
+      "decimal": ".",
+      "allowGrouping": true,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "max": "999999999",
+      "grouped": [
+        "1,000",
+        1000
+      ],
+      "extra": [
+        [
+          "1000000",
+          1000000
+        ],
+        [
+          "1.5",
+          null
+        ],
+        [
+          "-1",
+          null
+        ],
+        [
+          "1,0",
+          null
+        ],
+        [
+          "999999999",
+          999999999
+        ],
+        [
+          "1000000000",
+          null
+        ]
+      ]
+    },
+    "fields": {
+      "faultPctField": {
+        "basis": "TW-FIELD-FAULT-001: Invalid fault percentage retracts netCivilClaim and recovers cleanly",
+        "field": "faultPct",
+        "outputId": "netCivilClaim",
+        "valid": [
+          {
+            "medicalGeneral": "100000",
+            "faultPct": "70",
+            "compulsoryMode": "manual",
+            "manualCompulsory": "20000"
+          },
+          50000
+        ],
+        "cases": [
+          [
+            {
+              "medicalGeneral": "100000",
+              "faultPct": "",
+              "compulsoryMode": "manual",
+              "manualCompulsory": "20000"
+            },
+            null
+          ],
+          [
+            {
+              "medicalGeneral": "100000",
+              "faultPct": "-1",
+              "compulsoryMode": "manual",
+              "manualCompulsory": "20000"
+            },
+            null
+          ],
+          [
+            {
+              "medicalGeneral": "100000",
+              "faultPct": "101",
+              "compulsoryMode": "manual",
+              "manualCompulsory": "20000"
+            },
+            null
+          ],
+          [
+            {
+              "medicalGeneral": "100000",
+              "faultPct": "70.5",
+              "compulsoryMode": "manual",
+              "manualCompulsory": "20000"
+            },
+            null
+          ],
+          [
+            {
+              "medicalGeneral": "100000",
+              "faultPct": "0",
+              "compulsoryMode": "manual",
+              "manualCompulsory": "20000"
+            },
+            0
+          ],
+          [
+            {
+              "medicalGeneral": "100000",
+              "faultPct": "100",
+              "compulsoryMode": "manual",
+              "manualCompulsory": "20000"
+            },
+            80000
+          ]
+        ]
+      },
+      "consolationField": {
+        "basis": "TW-FIELD-CONSOLATION-001: Invalid consolation retracts netCivilClaim and recovers cleanly",
+        "field": "consolation",
+        "outputId": "netCivilClaim",
+        "valid": [
+          {
+            "consolation": "50000",
+            "faultPct": "70",
+            "compulsoryMode": "manual",
+            "manualCompulsory": "0"
+          },
+          35000
+        ],
+        "cases": [
+          [
+            {
+              "consolation": "",
+              "faultPct": "70",
+              "compulsoryMode": "manual",
+              "manualCompulsory": "0"
+            },
+            null
+          ],
+          [
+            {
+              "consolation": "-500",
+              "faultPct": "70",
+              "compulsoryMode": "manual",
+              "manualCompulsory": "0"
+            },
+            null
+          ],
+          [
+            {
+              "consolation": "1000.5",
+              "faultPct": "70",
+              "compulsoryMode": "manual",
+              "manualCompulsory": "0"
+            },
+            null
+          ],
+          [
+            {
+              "consolation": "1,0",
+              "faultPct": "70",
+              "compulsoryMode": "manual",
+              "manualCompulsory": "0"
+            },
+            null
+          ],
+          [
+            {
+              "consolation": "0",
+              "faultPct": "70",
+              "compulsoryMode": "manual",
+              "manualCompulsory": "0"
+            },
+            0
+          ]
+        ]
+      },
+      "wardEligibleCrossField": {
+        "basis": "TW-FIELD-WARD-001: Eligible ward amount exceeding logged ward receipt total is rejected",
+        "field": "medicalWardEligible",
+        "outputId": "eligibleMedical",
+        "valid": [
+          {
+            "medicalWardTotal": "6000",
+            "medicalWardEligible": "4500"
+          },
+          4500
+        ],
+        "cases": [
+          [
+            {
+              "medicalWardTotal": "6000",
+              "medicalWardEligible": "6001"
+            },
+            null
+          ],
+          [
+            {
+              "medicalWardTotal": "6000",
+              "medicalWardEligible": "-1"
+            },
+            null
+          ],
+          [
+            {
+              "medicalWardTotal": "6000",
+              "medicalWardEligible": "6000"
+            },
+            6000
+          ]
+        ]
+      }
+    },
+    "boundaries": {
+      "compulsoryTotalCapBoundary": {
+        "basis": "TW-BND-TOTALCAP-001: Benefit Standards Art. 2 total injury medical cap NT$200,000",
+        "field": "medicalGeneral",
+        "outputId": "estimatedCompulsory",
+        "before": [
+          {
+            "medicalGeneral": "199999"
+          },
+          199999
+        ],
+        "at": [
+          {
+            "medicalGeneral": "200000"
+          },
+          200000
+        ],
+        "after": [
+          {
+            "medicalGeneral": "200001"
+          },
+          200000
+        ]
+      },
+      "transitCapBoundary": {
+        "basis": "TW-BND-TRANSIT-001: Benefit Standards Art. 2 transit cap NT$20,000",
+        "field": "transitTotal",
+        "outputId": "eligibleTransit",
+        "before": [
+          {
+            "transitTotal": "19999"
+          },
+          19999
+        ],
+        "at": [
+          {
+            "transitTotal": "20000"
+          },
+          20000
+        ],
+        "after": [
+          {
+            "transitTotal": "20001"
+          },
+          20000
+        ]
+      },
+      "caregiverCapBoundary": {
+        "basis": "TW-BND-CAREGIVER-001: Benefit Standards Art. 2 caregiver cap 30d * NT$1,200 = NT$36,000",
+        "field": "caregiverEligibleRaw",
+        "outputId": "eligibleCaregiver",
+        "before": [
+          {
+            "caregiverTotal": "40000",
+            "caregiverEligibleRaw": "35999"
+          },
+          35999
+        ],
+        "at": [
+          {
+            "caregiverTotal": "40000",
+            "caregiverEligibleRaw": "36000"
+          },
+          36000
+        ],
+        "after": [
+          {
+            "caregiverTotal": "40000",
+            "caregiverEligibleRaw": "36001"
+          },
+          36000
+        ]
+      },
+      "deathCapDateSwitchBoundary": {
+        "basis": "TW-BND-20260701-001: Death / Grade-1 disability cap switches NT$2M -> NT$3M on accident date 2026-07-01",
+        "field": "evaluationDate",
+        "outputId": "compulsoryDeathCap",
+        "before": [
+          {
+            "evaluationDate": "2026-06-30"
+          },
+          2000000
+        ],
+        "at": [
+          {
+            "evaluationDate": "2026-07-01"
+          },
+          3000000
+        ],
+        "after": [
+          {
+            "evaluationDate": "2026-07-02"
+          },
+          3000000
+        ]
+      },
+      "faultHalfTwdRoundingBoundary": {
+        "basis": "TW-BND-HALFUP-001: Exact half-TWD civil fault rounding (1,005 * 70% = 703.5 -> 704)",
+        "field": "faultPct",
+        "outputId": "otherPartyShare",
+        "before": [
+          {
+            "medicalGeneral": "1005",
+            "faultPct": "69"
+          },
+          693
+        ],
+        "at": [
+          {
+            "medicalGeneral": "1005",
+            "faultPct": "70"
+          },
+          704
+        ],
+        "after": [
+          {
+            "medicalGeneral": "1005",
+            "faultPct": "71"
+          },
+          714
+        ]
+      }
+    }
+  }
+}

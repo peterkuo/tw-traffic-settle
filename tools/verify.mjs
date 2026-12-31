@@ -401,7 +401,11 @@ test('region TW, Beta badge, top-layer toast, and compulsory insurance calculati
     setTimeout,
     clearTimeout
   };
-  runInNewContext(read('app.js') + '\nthis.__testApi = { computeSettlement, setState: s => { state = s; } };', ctx);
+  runInNewContext(
+    read('calc-kit.js') + '\n' + read('calc-descriptor.js') + '\n' + read('app.js') +
+    '\nthis.__testApi = { computeSettlement, setState: s => { state = s; }, getState: () => state, storageCtrl, gridModel, historyStack, taipeiTodayIso };',
+    ctx
+  );
   ctx.__testApi.setState({
     schemaVersion: 1,
     entries: [
@@ -427,4 +431,173 @@ test('region TW, Beta badge, top-layer toast, and compulsory insurance calculati
   assert.equal(res.grossDamages, 336000);
   assert.equal(res.otherPartyShare, 235200);
   assert.equal(res.netCivilClaim, 25200);
+  assert.equal(res.bodilyFaultShare, 224700);
+  assert.equal(res.propertyFaultShare, 10500);
+  assert.equal(res.bodilyFaultShare + res.propertyFaultShare, res.otherPartyShare);
+});
+
+test('calculator-kit bundle in sw.js, offline.html, and all independent Oracles pass', () => {
+  const kit = createRequire(import.meta.url)('../calc-kit.js');
+  const desc = JSON.parse(read('tools/calculator-kit/descriptor.json'));
+  const oracleDoc = JSON.parse(read('tools/oracles/index.json'));
+  const engine = kit.createCalculatorEngine(desc);
+
+  // Check precache & offline bundle
+  assert.ok(read('sw.js').includes("'./calc-kit.js'"));
+  assert.ok(read('sw.js').includes("'./calc-descriptor.js'"));
+  assert.ok(read('offline.html').includes('CalculatorDescriptor'));
+  assert.doesNotMatch(read('index.html'), /#fragment|shareFields/);
+  assert.equal(desc.privacy.share, 'none');
+  const appSrc = read('app.js');
+  for (const field of ['region', 'taxYear', 'effectiveFrom', 'effectiveTo', 'reviewDue', 'authority', 'officialUrl', 'checkedAt', 'timeZone']) {
+    const val = desc.LAW_META[field];
+    const token = typeof val === 'number' ? `${field}: ${val}` : `${field}: '${val}'`;
+    assert.ok(appSrc.includes(token), `app.js LAW_META drift on ${field}`);
+  }
+
+  // Verify every independent Oracle case
+  for (const oc of oracleDoc.cases) {
+    const res = engine.evaluate(oc.input, { evaluationDate: oc.evaluationDate });
+    assert.equal(res.actionsAllowed, true, oc.id + ' failed: ' + res.reason);
+    for (const [k, want] of Object.entries(oc.expected)) {
+      const gotRaw = res.snapshot.outputs[k];
+      const got = typeof gotRaw === 'bigint' ? gotRaw.toString() : gotRaw;
+      assert.deepEqual(got, want, `${oc.id}.${k}: got ${got}, want ${want}`);
+    }
+  }
+
+  // Verify out-of-window accidentDate retracts cleanly
+  const outRes = kit.resolveUiEvaluationDate(desc, '2025-12-31', new Date('2026-12-31T08:00:00Z'));
+  assert.equal(outRes.status, 'notApplicable');
+  const postRes = kit.resolveUiEvaluationDate(desc, '', new Date('2027-01-16T08:00:00Z'));
+  assert.equal(postRes.status, 'historicalReference');
+  assert.equal(postRes.reviewDue, true);
+
+  // Verify Taiwan early-morning date uses Asia/Taipei (TW-TRAFFIC-SETTLE-P1-001)
+  const taipeiEarly = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit'
+  }).format(new Date('2026-12-30T16:30:00Z'));
+  assert.equal(taipeiEarly, '2026-12-31');
+});
+
+test('non-destructive state.v1->v2 migration, lossless rollback mirror, and cross-tab CAS conflict', () => {
+  const kit = createRequire(import.meta.url)('../calc-kit.js');
+  const desc = JSON.parse(read('tools/calculator-kit/descriptor.json'));
+  const store = new Map();
+  const makeAdapter = () => ({
+    get: k => (store.has(k) ? store.get(k) : null),
+    set: (k, v) => { store.set(k, String(v)); return true; },
+    remove: k => { store.delete(k); return true; }
+  });
+
+  const v1Seed = {
+    schemaVersion: 1,
+    entries: [
+      { id: 'legacy-1', cat: 'medical', subtype: 'general', desc: 'ER receipt', date: '2026-11-01', amount: 3500, days: 0, rate: 0 }
+    ],
+    clearId: '',
+    faultPct: 70,
+    consolation: 20000,
+    compulsoryMode: 'auto',
+    manualCompulsory: 0,
+    prepaid: 1000,
+    meta: { accidentDate: '2026-11-01', claimant: '', respondent: '', caseRef: '', note: '' }
+  };
+  store.set('tw-traffic-settle.state.v1', JSON.stringify(v1Seed));
+
+  const makeCtrl = () => {
+    let api;
+    const makeNode = () => ({
+      options: [{}], add() {}, setAttribute() {}, replaceChildren() {}, append() {},
+      querySelectorAll: () => [], classList: { toggle() {}, add() {}, remove() {} },
+      style: {}, value: '', checked: false, hidden: false, textContent: ''
+    });
+    const nodes = new Map();
+    const getNode = id => { if (!nodes.has(id)) nodes.set(id, makeNode()); return nodes.get(id); };
+    const ctx = {
+      RELEASE: 'v004',
+      Option: class { constructor(text, value) { this.textContent = text; this.value = value; } },
+      messages, matchLanguage, detectLanguage, URLSearchParams,
+      navigator: { languages: ['zh-TW'], language: 'zh-TW' },
+      location: { protocol: 'https:', search: '', href: 'https://example.org/tw-traffic-settle/' },
+      history: { replaceState() {} },
+      localStorage: {
+        getItem: k => (store.has(k) ? store.get(k) : null),
+        setItem: (k, v) => { store.set(k, String(v)); },
+        removeItem: k => { store.delete(k); }
+      },
+      window: { addEventListener() {} },
+      document: {
+        documentElement: { lang: 'en', dir: 'ltr' }, activeElement: null, title: '',
+        getElementById: getNode, querySelector: () => makeNode(), querySelectorAll: () => [],
+        createElement: () => makeNode(), createTextNode: text => text, addEventListener() {}
+      },
+      setTimeout, clearTimeout
+    };
+    runInNewContext(
+      read('calc-kit.js') + '\n' + read('calc-descriptor.js') + '\n' + read('app.js') +
+      '\nthis.__api = { storageCtrl, stateToV2, v2ToState, gridModel, historyStack };',
+      ctx
+    );
+    api = ctx.__api;
+    return api;
+  };
+
+  // Tab A upgrades v1 -> v2
+  const tabA = makeCtrl();
+  const v2Raw = JSON.parse(store.get('tw-traffic-settle.state.v2'));
+  assert.equal(v2Raw.schemaVersion, 2);
+  assert.equal(v2Raw.entries[0].id, 'legacy-1');
+  assert.equal(v2Raw.entries[0].amount, '3500');
+
+  // Tab B loads same v2 revision before Tab A edits
+  const tabB = makeCtrl();
+
+  // Tab A appends a new item -> updates v2 & lossless v1 mirror
+  const added = tabA.stateToV2({
+    ...tabA.v2ToState(v2Raw),
+    entries: [
+      { id: 'r1', cat: 'transit', subtype: 'general', desc: 'Taxi', date: '2026-11-02', amount: 800, days: 0, rate: 0 },
+      ...tabA.v2ToState(v2Raw).entries
+    ]
+  });
+  assert.equal(tabA.storageCtrl.save(added).saved, true);
+
+  // Tab B attempts stale save -> MUST conflict without clobbering Tab A!
+  const stale = tabB.stateToV2({ ...tabB.v2ToState(v2Raw), faultPct: 50 });
+  const conflictRes = tabB.storageCtrl.save(stale);
+  assert.equal(conflictRes.saved, false);
+  assert.equal(conflictRes.conflict, true);
+
+  // Simulate rollback to legacy v1: verify both entries survived, add 1 more in v1, then re-upgrade!
+  const mirroredV1 = JSON.parse(store.get('tw-traffic-settle.state.v1'));
+  assert.equal(mirroredV1.entries.length, 2);
+  mirroredV1.entries.push({ id: 'legacy-rollback-3', cat: 'property', subtype: 'general', desc: 'Helmet', date: '2026-11-03', amount: 1500, days: 0, rate: 0 });
+  store.set('tw-traffic-settle.state.v1', JSON.stringify(mirroredV1));
+  store.delete('tw-traffic-settle.state.v2');
+  const tabC = makeCtrl();
+  const reupgraded = JSON.parse(store.get('tw-traffic-settle.state.v2'));
+  assert.equal(reupgraded.entries.length, 3);
+  assert.ok(reupgraded.entries.some(e => e.id === 'legacy-rollback-3'));
+
+  // Verify EditableGrid atomic TSV paste & 50-step Undo/Redo
+  const grid = kit.createEditableGridModel({
+    gridSpec: desc.grids.find(g => g.id === 'receipts'),
+    format: desc.format,
+    initialRows: []
+  });
+  const okPaste = grid.pasteTsv('medical\tward\tWard upgrade\t2026-12-01\t2\t2000\t4000\ntransit\tgeneral\tTaxi\t2026-12-02\t0\t0\t600');
+  assert.equal(okPaste.ok, true);
+  assert.equal(grid.getRows().length, 2);
+  const badPaste = grid.pasteTsv('medical\tgeneral\tGood\t2026-12-03\t0\t0\t500\nbadcat\tgeneral\tBad\t2026-12-04\t0\t0\t-10');
+  assert.equal(badPaste.ok, false);
+  assert.equal(grid.getRows().length, 2); // Atomic rollback!
+
+  const hist = kit.createHistoryStack({ limit: 50, initial: { n: 0 } });
+  for (let i = 1; i <= 55; i++) hist.push({ n: i }, 'step-' + i);
+  assert.equal(hist.undoStepsAvailable(), 50);
+  assert.equal(hist.undo().n, 54);
+  assert.equal(hist.redo().n, 55);
+  assert.equal(tabC.gridModel.getRows().length, 3);
+  assert.equal(makeAdapter().get('tw-traffic-settle.state.v2') !== null, true);
 });
