@@ -2,6 +2,8 @@
 
 const messages = {
   "en": {
+    shareResult: "Share Result",
+    shareCopied: "Result & link copied",
     "name": "English",
     "appName": "TW Traffic Claim Sheet",
     "pageTitle": "TW Traffic Claim Sheet",
@@ -192,6 +194,8 @@ const messages = {
     "overCapTag": "Over cap"
   },
   "zh-TW": {
+    shareResult: "分享結果",
+    shareCopied: "已複製試算結果與連結",
     "name": "繁體中文",
     "appName": "車禍和解理賠明細整理包",
     "pageTitle": "車禍和解理賠明細整理包",
